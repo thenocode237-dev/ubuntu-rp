@@ -1,0 +1,42 @@
+# =============================================================================
+# server.cfg — GÉNÉRÉ automatiquement à partir de ce template par envsubst
+# (entrypoint.sh). Ne pas éditer server.cfg à la main : modifiez le .env ou
+# ce template. Les ${VAR} sont substituées au démarrage du conteneur.
+# =============================================================================
+
+# --- Endpoints (fixes dans le conteneur ; le mapping hôte est dans compose) ---
+endpoint_add_tcp "0.0.0.0:30120"
+endpoint_add_udp "0.0.0.0:30120"
+
+# --- Identité serveur --------------------------------------------------------
+sv_hostname "${SERVER_NAME}"
+sets sv_projectName "${SERVER_NAME}"
+sets sv_projectDesc "${SERVER_DESCRIPTION}"
+sets tags "${SV_TAGS}"
+
+# --- Capacité & synchronisation ----------------------------------------------
+sv_maxclients ${MAX_CLIENTS}
+onesync ${ONESYNC}
+sv_enforceGameBuild ${GTA_BUILD}
+
+# --- Licence & API -----------------------------------------------------------
+sv_licenseKey "${LICENSE_KEY}"
+set steam_webApiKey "${STEAM_WEBAPI_KEY}"
+
+# --- Base de données (service Docker "mariadb") ------------------------------
+set mysql_connection_string "mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mariadb:3306/${MYSQL_DATABASE}?charset=utf8mb4"
+
+# --- Sécurité ----------------------------------------------------------------
+rcon_password "${RCON_PASSWORD}"
+sv_scriptHookAllowed 0
+# Masque l'IP du serveur dans les logs publics
+sv_endpointprivacy true
+
+# --- Ressources --------------------------------------------------------------
+# Ajoutez vos `ensure <ressource>` ici (les ressources vivent dans data/resources,
+# montées sur /opt/fivem/resources). Le serveur démarre sans ressource.
+# ensure mapmanager
+# ensure chat
+# ensure spawnmanager
+# ensure sessionmanager
+# ensure hardcap

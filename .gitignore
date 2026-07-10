@@ -1,0 +1,15 @@
+# Secrets & configuration locale (contient la clé de licence / mots de passe)
+.env
+
+# État runtime & données persistantes
+/data/*
+!/data/.gitkeep
+
+# Config générée
+config/server.cfg
+
+# Certificats TLS Nginx (V2)
+config/nginx/certs/
+
+# Divers
+*.log
