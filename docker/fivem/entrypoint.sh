@@ -97,22 +97,27 @@ generate_config() {
         -e '/^set steam_webApiKey ""[[:space:]]*$/d' \
         -e '/^rcon_password ""[[:space:]]*$/d' \
         -e '/^sets tags ""[[:space:]]*$/d' \
+        -e '/^set discord_webhook ""[[:space:]]*$/d' \
         "${tmp}"
     mv "${tmp}" "${CONFIG_OUT}"
 }
 
 # --- 4. Start ---------------------------------------------------------------
 start_server() {
-    cd "${SERVER_DIR}"
     if [[ "${TXADMIN_ENABLE,,}" == "true" ]]; then
+        cd "${SERVER_DIR}"
         log "Starting FXServer with txAdmin (web UI on :${TXADMIN_PORT:-40120})..."
         export TXHOST_DATA_PATH="${TXDATA_DIR}"
         export TXHOST_TXA_PORT="40120"
         export TXHOST_GAME_PORT="30120"
         exec ./run.sh
     else
+        # Le cwd est le "server data dir" : FXServer y cherche resources/ et
+        # cache/ — il doit donc être FIVEM_HOME (où resources/ est monté),
+        # pas le dossier des artifacts.
+        cd "${FIVEM_HOME}"
         log "Starting FXServer headless with server.cfg..."
-        exec ./run.sh +exec "${CONFIG_OUT}"
+        exec "${SERVER_DIR}/run.sh" +exec "${CONFIG_OUT}"
     fi
 }
 

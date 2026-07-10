@@ -58,6 +58,8 @@ services:
       - "${TXADMIN_PORT}:40120/tcp"
     volumes:
       - ./data/resources:/opt/fivem/resources
+      # Ressources custom versionnées dans le dépôt (bind imbriqué volontaire).
+      - ./resources:/opt/fivem/resources/[ubuntu]
       - ./data/txData:/opt/fivem/txData
       - ./data/artifacts:/opt/fivem/artifacts
       - ./data/logs:/opt/fivem/logs

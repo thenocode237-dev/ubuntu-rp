@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Économie & Mobile Money — Ubuntu RP</title>
+<meta name="description" content="Comprendre l'économie d'Ubuntu RP : le franc CFA, le liquide, la banque et le mobile money MoMo (commande /momo).">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💳</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site-header">
+    <a class="brand" href="index.html">
+        <span class="brand-badge">UB</span>
+        <span class="brand-text">Ubuntu <strong>RP</strong></span>
+    </a>
+    <button class="nav-toggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+    <nav class="site-nav">
+        <a href="index.html">Accueil</a>
+        <a href="demarrer.html">Bien démarrer</a>
+        <a href="reglement.html">Règlement</a>
+        <a href="economie.html" class="active">Économie</a>
+        <a href="metiers.html">Métiers</a>
+        <a href="commandes.html">Commandes</a>
+        <a href="faq.html">FAQ</a>
+    </nav>
+</header>
+
+<main>
+    <div class="page-head">
+        <div class="eyebrow">Gérer son argent</div>
+        <h1>Économie & Mobile Money</h1>
+        <p class="lead">Sur Ubuntu RP, tout se paie en <strong>franc CFA</strong>. Entre le liquide, la banque
+           et le mobile money, voici comment jongler avec ton argent.</p>
+    </div>
+
+    <div class="toc">
+        <strong>Sur cette page</strong>
+        <ul>
+            <li><a href="#fcfa">La monnaie : le FCFA</a></li>
+            <li><a href="#poches">Tes trois poches d'argent</a></li>
+            <li><a href="#banque">La banque</a></li>
+            <li><a href="#momo">MoMo (mobile money)</a></li>
+            <li><a href="#momo-utiliser">Utiliser /momo</a></li>
+            <li><a href="#conseils">Conseils pour gagner sa vie</a></li>
+        </ul>
+    </div>
+
+    <h2 id="fcfa">La monnaie : le franc CFA</h2>
+    <p>Toute l'économie du serveur est libellée en <strong>franc CFA (FCFA)</strong>. Les montants sont
+       toujours des nombres <strong>entiers</strong> — il n'y a pas de centimes. Un café coûte quelques
+       centaines de FCFA, une voiture plusieurs millions.</p>
+    <div class="pill-row">
+        <span class="pill">💧 Bouteille d'eau ≈ <b>200 FCFA</b></span>
+        <span class="pill">🥖 Pain / en-cas ≈ <b>400–600 FCFA</b></span>
+        <span class="pill">🍲 Plat au maquis ≈ <b>1 500 FCFA</b></span>
+        <span class="pill">🛵 Moto (bendskin) ≈ <b>800 000 FCFA</b></span>
+        <span class="pill">🚗 Citadine ≈ <b>quelques millions</b></span>
+    </div>
+
+    <h2 id="poches">Tes trois poches d'argent</h2>
+    <div class="card-grid">
+        <div class="card">
+            <div class="ico">💵</div>
+            <h3>Liquide (cash)</h3>
+            <p>L'argent que tu as sur toi. Sert aux petits achats et aux échanges main à la main.
+               <strong>Attention :</strong> il peut être volé lors d'un braquage.</p>
+        </div>
+        <div class="card">
+            <div class="ico">🏦</div>
+            <h3>Banque</h3>
+            <p>Ton compte en banque, plus sûr. Sert à épargner et à payer par carte les gros achats
+               (véhicules, loyers…).</p>
+        </div>
+        <div class="card">
+            <div class="ico">📱</div>
+            <h3>Mobile money</h3>
+            <p>Ton portefeuille <strong>MoMo</strong>, accessible partout via le téléphone.
+               Idéal pour envoyer de l'argent à un autre joueur en un instant.</p>
+        </div>
+    </div>
+
+    <h2 id="banque">La banque</h2>
+    <p>Rends-toi dans une <strong>agence bancaire</strong> ou à un <strong>distributeur (DAB)</strong> —
+       repérables sur la carte — puis approche-toi pour interagir (touche à l'écran). Tu peux :</p>
+    <ul>
+        <li><strong>Déposer</strong> ton liquide pour le mettre à l'abri.</li>
+        <li><strong>Retirer</strong> de l'argent de ton compte vers ton liquide.</li>
+        <li><strong>Consulter</strong> ton solde et l'historique de tes opérations.</li>
+    </ul>
+    <div class="callout callout--warn">
+        <span class="c-ico">🛡️</span>
+        <div><p>Ne garde pas tout ton argent en <strong>liquide</strong> : en cas de braquage, c'est ce
+                qu'on peut te prendre. Dépose le gros de tes gains à la banque ou sur ton mobile money.</p></div>
+    </div>
+
+    <h2 id="momo">MoMo — le mobile money</h2>
+    <p>À la manière de <strong>MTN MoMo</strong> et d'<strong>Orange Money</strong>, <strong>MoMo</strong>
+       est ton portefeuille électronique. Tu le gères depuis ton téléphone avec la commande <code>/momo</code>,
+       sans avoir besoin d'aller à la banque.</p>
+
+    <h3>À quoi ça sert ?</h3>
+    <div class="card-grid">
+        <div class="card">
+            <div class="ico">🔁</div>
+            <h3>Transférer de l'argent</h3>
+            <p>Envoie des FCFA à un autre joueur où qu'il soit, en indiquant son <strong>identifiant</strong>.
+               Pratique pour payer un service ou rembourser un ami.</p>
+        </div>
+        <div class="card">
+            <div class="ico">💰</div>
+            <h3>Déposer du liquide</h3>
+            <p>Aux <strong>points MoMo</strong> (call-box), convertis ton cash en mobile money.</p>
+        </div>
+        <div class="card">
+            <div class="ico">🏧</div>
+            <h3>Retirer du liquide</h3>
+            <p>Au kiosque également, récupère du cash depuis ton portefeuille mobile money.</p>
+        </div>
+    </div>
+
+    <div class="callout callout--info">
+        <span class="c-ico">🏪</span>
+        <div><p>Les <strong>points MoMo</strong> sont indiqués par une icône dédiée sur la carte,
+                souvent près des supermarchés (DOVV, Mahima…) et stations Tradex. Dépôts et retraits ne se
+                font <strong>qu'à proximité</strong> d'un point MoMo ; les transferts, eux, marchent partout.</p></div>
+    </div>
+
+    <h3>Les frais de transfert</h3>
+    <p>Comme dans la vraie vie, un transfert entre particuliers coûte une petite commission :</p>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Opération</th><th>Frais</th></tr></thead>
+            <tbody>
+                <tr><td>Transfert vers un joueur</td><td><span class="fcfa">1 %</span> du montant (minimum 25 FCFA)</td></tr>
+                <tr><td>Dépôt de liquide (cash → momo)</td><td>Gratuit</td></tr>
+                <tr><td>Retrait de liquide (momo → cash)</td><td>Gratuit</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="muted">Exemple : envoyer 10 000 FCFA coûte 100 FCFA de frais — tu débourses donc 10 100 FCFA,
+       le destinataire reçoit 10 000 FCFA.</p>
+
+    <h2 id="momo-utiliser">Utiliser <code>/momo</code></h2>
+    <ol class="steps">
+        <li>
+            <h3>Ouvre le menu</h3>
+            <p>Tape <code>/momo</code> dans le chat. Un menu s'ouvre avec ton solde en haut.</p>
+        </li>
+        <li>
+            <h3>Choisis une action</h3>
+            <p><strong>Envoyer de l'argent</strong>, et si tu es près d'un point MoMo, <strong>Déposer</strong>
+               ou <strong>Retirer</strong> du liquide.</p>
+        </li>
+        <li>
+            <h3>Pour un transfert</h3>
+            <p>Saisis l'<strong>identifiant du destinataire</strong> (son ID joueur, qu'il peut lire avec
+               <code>/id</code>) puis le <strong>montant</strong>. Validez : vous êtes tous les deux notifiés.</p>
+        </li>
+    </ol>
+
+    <div class="callout callout--good">
+        <span class="c-ico">💡</span>
+        <div><p>Demande à l'autre joueur son ID avec la commande <code>/id</code> avant de lui envoyer de
+                l'argent, pour ne pas te tromper de destinataire — un transfert est définitif.</p></div>
+    </div>
+
+    <h2 id="conseils">Conseils pour gagner sa vie</h2>
+    <ul>
+        <li>Commence par un <a href="metiers.html">métier accessible</a> (moto-taxi, propreté) pour un revenu régulier.</li>
+        <li>Ne dépense pas tout d'un coup : garde de quoi manger, boire et faire le plein.</li>
+        <li>Sécurise tes gains à la banque ou sur ton mobile money.</li>
+        <li>Le <strong>salaire</strong> tombe automatiquement à intervalles réguliers tant que tu joues (selon ton métier).</li>
+        <li>Économise avant de viser un véhicule : entretien et carburant coûtent aussi.</li>
+    </ul>
+
+    <div class="btn-row" style="justify-content:flex-start;">
+        <a class="btn btn-primary" href="metiers.html">🛵 Trouver un métier</a>
+        <a class="btn btn-ghost" href="commandes.html">⌨️ Commandes utiles</a>
+    </div>
+</main>
+
+<footer class="site-footer">
+    <span class="brand-badge">UB</span>
+    <p><strong>Ubuntu RP</strong> — Wiki communautaire des joueurs</p>
+    <p class="muted">Ce wiki est destiné aux nouveaux joueurs. Pour toute question, contacte le staff sur le Discord du serveur.</p>
+</footer>
+
+<script src="assets/script.js"></script>
+</body>
+</html>

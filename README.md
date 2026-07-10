@@ -15,6 +15,7 @@ Linux/Docker (VPS Ubuntu recommandé).
 - [Modes de démarrage : txAdmin vs headless](#modes-de-démarrage--txadmin-vs-headless)
 - [Volumes persistants](#volumes-persistants)
 - [Commandes Makefile](#commandes-makefile)
+- [Couche RP (QBCore)](#couche-rp-qbcore)
 - [Sauvegarde & restauration](#sauvegarde--restauration)
 - [Dépannage](#dépannage)
 - [Roadmap](#roadmap)
@@ -118,6 +119,7 @@ re-téléchargés que si le build change (ou `FIVEM_FORCE_UPDATE=1`).
 | Commande | Effet |
 |----------|-------|
 | `make install` | Crée `data/` + `.env` |
+| `make resources` | Installe/actualise la couche RP QBCore (clones épinglés + overrides + SQL) |
 | `make up` | Build + démarre la stack V1 |
 | `make up-all` | V1 + reverse proxy + monitoring (V2) |
 | `make proxy` | Démarre le reverse proxy Nginx (V2) |
@@ -131,6 +133,57 @@ re-téléchargés que si le build change (ou `FIVEM_FORCE_UPDATE=1`).
 | `make restore` | Restaure la dernière sauvegarde (ou `ARCHIVE=chemin`) |
 | `make health` | État des conteneurs |
 | `make ps` | Liste les conteneurs |
+
+## Couche RP (QBCore)
+
+Serveur RP complet basé sur **QBCore** (vision §3/§7, roadmap phases 1+2 : personnage,
+inventaire, argent, métiers civils, véhicules, logement), thématisé **société camerounaise /
+Afrique centrale**, avec de vraies enseignes de référence :
+
+- **Monnaie : franc CFA** — montants entiers, salaires et prix recalibrés (véhicules ×300,
+  arrondis aux 5 000 FCFA).
+- **Mobile money** — ressource maison [`resources/[custom]/ubuntu-mobilemoney`](resources/%5Bcustom%5D/ubuntu-mobilemoney) :
+  portefeuille `momo` (**MoMo**, à la manière de MTN MoMo / Orange Money), commande `/momo`
+  (solde, transfert entre joueurs avec frais de 1 %, dépôt/retrait de liquide aux **points MoMo**).
+- **Métiers & commerces camerounais** — Police Nationale, SAMU, **moto-taxi (bendskin)**,
+  **HYSACAM** (propreté), **CFAO Motors** (concession), garages (Bonabéri, Ndokoti…),
+  supermarchés **DOVV / Mahima / Santa Lucia**, stations **Tradex**, **maquis & tournedos**,
+  **Marché Mokolo**, boulangeries… (labels/salaires dans [`overrides/`](overrides/)).
+- **Textes en français** — locale `fr` activée partout (`setr qb_locale "fr"`).
+
+### Installation
+
+```bash
+make up          # la stack doit tourner (MariaDB) pour l'import SQL
+make resources   # clone les ressources épinglées + overrides + schéma SQL
+make restart     # relance le serveur avec les ressources
+```
+
+Le script [`scripts/install-resources.sh`](scripts/install-resources.sh) est **idempotent** :
+chaque ressource officielle (qb-core, qb-inventory, oxmysql…) est clonée à une **révision
+épinglée** dans `data/resources/<catégorie>/` (gitignoré). Pour mettre à jour : changer le
+SHA dans le tableau `RESOURCES` du script et relancer `make resources`.
+
+### Ce que versionne le dépôt
+
+| Chemin | Rôle |
+|--------|------|
+| `resources/[custom]/` | Nos ressources maison (montées sur `/opt/fivem/resources/[ubuntu]`) |
+| `overrides/` | Fichiers de config copiés **par-dessus** les clones (jobs FCFA, commerces, moto-taxi) |
+| `scripts/install-resources.sh` | Pins + installation + import SQL |
+
+Après un changement de pin, vérifier que les fichiers surchargés par `overrides/` n'ont pas
+changé de structure en amont.
+
+### Notes
+
+- **txAdmin** : au premier lancement, pointez le « server data folder » sur `/opt/fivem`
+  et le cfg sur `/opt/fivem/config/server.cfg`. En mode headless, c'est automatique.
+- **Admin en jeu** : décommentez le bloc `add_principal` dans
+  [`config/server.cfg.template`](config/server.cfg.template) avec votre `license:`.
+- **SQL** : ré-import forcé en supprimant `data/.qbcore-sql-imported`.
+- **Tests manuels (client GTA requis)** : création de personnage (qb-multicharacter),
+  achat au marché central, `/momo` (transfert/dépôt/retrait), prise de service moto-taxi.
 
 ## Sauvegarde & restauration
 
@@ -187,5 +240,9 @@ et `--no-install-recommends` ; les artifacts sont téléchargés au runtime (ima
   `server.cfg`, artifacts auto, sauvegardes, Makefile, documentation.
 - **V2 (livrée)** — Nginx (reverse proxy), monitoring (Prometheus/Grafana/Loki/Promtail), CI/CD,
   optimisation de l'image.
+- **Couche RP (livrée)** — QBCore épinglé + overrides thème Cameroun / Afrique centrale (FCFA,
+  mobile money MoMo, bendskin, HYSACAM, DOVV, maquis/marché), phases 1+2 de la roadmap RP
+  (`vision_global.md` §10).
+- **Phase 3 RP** — police/EMS complets, entreprises, gangs, immobilier (qb-houses), criminalité.
 - **V3** — clustering d'outils, marketplace de ressources, mises à jour intelligentes, API
   d'administration.

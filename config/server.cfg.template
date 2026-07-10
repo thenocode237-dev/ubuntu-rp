@@ -32,11 +32,49 @@ sv_scriptHookAllowed 0
 # Masque l'IP du serveur dans les logs publics
 sv_endpointprivacy true
 
-# --- Ressources --------------------------------------------------------------
-# Ajoutez vos `ensure <ressource>` ici (les ressources vivent dans data/resources,
-# montées sur /opt/fivem/resources). Le serveur démarre sans ressource.
-# ensure mapmanager
-# ensure chat
-# ensure spawnmanager
-# ensure sessionmanager
-# ensure hardcap
+# --- Couche RP QBCore ----------------------------------------------------------
+# Locale des ressources qb-* : textes en français (thème société FR / Afrique).
+setr qb_locale "fr"
+sets locale "fr-FR"
+# false = interactions par proximité ; true = qb-target (troisième œil).
+setr UseTarget "false"
+# Webhook Discord pour les logs/notifications de scripts (vide = désactivé).
+set discord_webhook "${DISCORD_WEBHOOK}"
+
+# --- Ressources (installées par `make resources` / scripts/install-resources.sh,
+# montées sur /opt/fivem/resources ; nos ressources custom viennent du dépôt via
+# resources/[custom]). L'ordre compte : oxmysql puis qb-core avant tout le reste.
+ensure oxmysql
+ensure qb-core
+ensure PolyZone
+ensure interact-sound
+ensure qb-menu
+ensure qb-input
+ensure qb-target
+ensure qb-weathersync
+ensure qb-smallresources
+ensure qb-multicharacter
+ensure qb-spawn
+ensure qb-clothing
+ensure qb-interior
+ensure qb-apartments
+ensure qb-weapons
+ensure qb-inventory
+ensure qb-banking
+ensure qb-management
+ensure qb-shops
+ensure qb-vehicleshop
+ensure qb-garages
+ensure qb-vehiclekeys
+ensure LegacyFuel
+ensure qb-taxijob
+ensure qb-garbagejob
+ensure ubuntu-mobilemoney
+
+# --- Permissions admin QBCore --------------------------------------------------
+# qb-core enregistre ses commandes/permissions au démarrage (indispensable).
+add_ace resource.qb-core command allow
+# Décommentez et remplacez par votre identifiant (license:xxxx / discord:xxxx)
+# pour obtenir les commandes admin en jeu.
+# add_ace qbcore.god command allow
+# add_principal identifier.license:VOTRE_LICENCE qbcore.god

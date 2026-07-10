@@ -9,7 +9,7 @@ DATA_DIRS := resources txData database cache logs artifacts backups \
 PROFILES := --profile proxy --profile monitoring
 
 .DEFAULT_GOAL := help
-.PHONY: help install up up-all proxy monitoring down restart build logs shell update backup restore health ps
+.PHONY: help install resources up up-all proxy monitoring down restart build logs shell update backup restore health ps
 
 help: ## Affiche cette aide
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -18,7 +18,10 @@ help: ## Affiche cette aide
 install: ## Prépare l'arborescence data/ et le fichier .env
 	@mkdir -p $(addprefix data/,$(DATA_DIRS))
 	@if [ ! -f .env ]; then cp .env.example .env; echo "-> .env créé depuis .env.example (à personnaliser)"; fi
-	@echo "Installation prête. Éditez .env puis lancez : make up"
+	@echo "Installation prête. Éditez .env, lancez 'make up', puis 'make resources' (couche RP QBCore)."
+
+resources: ## Installe/actualise la couche RP QBCore (clones épinglés + overrides + SQL)
+	@bash scripts/install-resources.sh
 
 up: ## Démarre la stack V1 (build + détaché)
 	$(COMPOSE) up -d --build
