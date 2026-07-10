@@ -14,9 +14,13 @@ QBCore.Config.StatusInterval = 5000                          -- how often to che
 QBCore.Config.Money = {}
 -- Argent de départ (FCFA, entiers) : liquide, compte bancaire, mobile money.
 -- « momo » = portefeuille mobile money (type Orange Money / Wave), géré par la
--- ressource ubuntu-mobilemoney. Une fois ajouté, ne pas retirer de la base !
-QBCore.Config.Money.MoneyTypes = { cash = 25000, bank = 75000, momo = 10000, crypto = 0 }
-QBCore.Config.Money.DontAllowMinus = { 'cash', 'momo', 'crypto' } -- Money that is not allowed going in minus
+-- ressource ubuntu-mobilemoney.
+-- « kubi » = points premium « Kubi » (monnaie spéciale de dons, hors économie RP),
+-- gérée par la ressource ubuntu-premium (boutique VIP). Créditée par un admin
+-- (/addkubi), dépensée dans la boutique. NON pay-to-win : cosmétiques uniquement.
+-- Une fois un type d'argent ajouté, ne JAMAIS le retirer de la base !
+QBCore.Config.Money.MoneyTypes = { cash = 25000, bank = 75000, momo = 10000, kubi = 0, crypto = 0 }
+QBCore.Config.Money.DontAllowMinus = { 'cash', 'momo', 'kubi', 'crypto' } -- Money that is not allowed going in minus
 QBCore.Config.Money.MinusLimit = -75000                           -- The maximum amount you can be negative
 QBCore.Config.Money.PayCheckTimeOut = 10                          -- The time in minutes that it will give the paycheck
 QBCore.Config.Money.PayCheckSociety = false                       -- If true paycheck will come from the society account that the player is employed at, requires qb-management

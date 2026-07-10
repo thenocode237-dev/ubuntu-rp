@@ -221,4 +221,34 @@ import_sql() {
 }
 import_sql
 
+# --- 5. SQL des ressources maison ([custom]) ----------------------------------
+# Nos ressources versionnées (resources/[custom]) portent leurs propres schémas
+# (ex. ubuntu-premium/premium.sql). Contrairement aux clones, elles ne vivent pas
+# dans data/resources : on les importe ici. Idempotent (CREATE TABLE IF NOT EXISTS),
+# donc rejoué à chaque `make resources` sans marqueur — couvre l'ajout d'une
+# nouvelle ressource custom sur une install existante.
+import_custom_sql() {
+    [[ -d "resources/[custom]" ]] || return 0
+    # On importe avec l'utilisateur applicatif (privilèges suffisants sur la base
+    # du serveur : les schémas custom ne touchent que celle-ci) plutôt que root —
+    # plus robuste (le mot de passe root du volume peut différer du .env).
+    local dbuser="${MYSQL_USER:-fivem}" dbpass="${MYSQL_PASSWORD:-}" db="${MYSQL_DATABASE:-fivem}"
+    if ! docker compose exec -T mariadb mariadb -u"${dbuser}" -p"${dbpass}" \
+            -e "SELECT 1" "${db}" >/dev/null 2>&1; then
+        log "MariaDB injoignable — SQL des ressources [custom] non importé (relancez après 'make up')."
+        return 0
+    fi
+    local f found=0
+    while IFS= read -r f; do
+        found=1
+        log "  import [custom] $(basename "$(dirname "${f}")")/$(basename "${f}")"
+        docker compose exec -T mariadb mariadb -u"${dbuser}" -p"${dbpass}" \
+            "${db}" < "${f}" 2>/dev/null \
+            || log "  AVERTISSEMENT : import [custom] partiel — ignoré"
+    done < <(find "resources/[custom]" -mindepth 2 -maxdepth 2 -name '*.sql' | sort)
+    [[ "${found}" -eq 1 ]] && log "SQL des ressources [custom] importé (idempotent)."
+    return 0
+}
+import_custom_sql
+
 log "Terminé. Ressources prêtes — (re)démarrez le serveur : make restart"

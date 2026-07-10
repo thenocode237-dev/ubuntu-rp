@@ -70,6 +70,9 @@ ensure LegacyFuel
 ensure qb-taxijob
 ensure qb-garbagejob
 ensure ubuntu-mobilemoney
+# ubuntu-premium (boutique Kubi) doit charger avant ubuntu-admin (export AddKubi).
+ensure ubuntu-premium
+ensure ubuntu-admin
 
 # --- Permissions admin QBCore --------------------------------------------------
 # qb-core enregistre ses commandes/permissions au démarrage (indispensable).

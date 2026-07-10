@@ -18,6 +18,7 @@ Documents de référence à la racine :
 - [`Specification_Technique_FiveM_Docker.md`](Specification_Technique_FiveM_Docker.md) — spec technique de l'infra.
 - [`README.md`](README.md) — aperçu + guide rapide.
 - [`DEPLOIEMENT.md`](DEPLOIEMENT.md) — manuel de configuration & déploiement (opérateur/admin).
+- [`GUIDE_ADMIN.md`](GUIDE_ADMIN.md) — guide **staff** : panel `/admin`, permissions ace, dons Kubi, création de packs premium.
 - [`wiki/`](wiki/) — site wiki **orienté joueur** (statique, HTML/CSS/JS).
 - [`CHANGELOG.md`](CHANGELOG.md) — historique des fonctionnalités livrées.
 
@@ -106,15 +107,50 @@ les prix véhicules en FCFA (×300), applique les **overrides**, puis importe le
   quartiers de Douala (Bonabéri, Ndokoti, Akwa, Bépanda).
 - **Textes en français** partout.
 
+## Ressources maison (déjà câblées — ne pas re-dériver)
+
+Toutes dans [`resources/[custom]/`](resources/) (versionnées, montées via le bind `[ubuntu]`), même
+pattern que `ubuntu-mobilemoney` : **logique 100 % serveur-authoritative**, locales fr/en, `config.lua`.
+
+### `ubuntu-premium` — boutique premium (monnaie « Kubi »)
+- **Monnaie `kubi`** = points de dons (**Kubi**), déclarée dans
+  [`overrides/qb-core/config.lua`](overrides/qb-core/config.lua) (`MoneyTypes` + `DontAllowMinus`).
+  **Non pay-to-win** : la boutique ne vend que du cosmétique/confort. Créditée par `/addkubi <id>
+  <montant>` (**ace-gated** `god`/`admin`) ou l'**export `exports['ubuntu-premium']:AddKubi(id, montant)`**.
+- **Catalogue = source de vérité serveur** (`config.lua > Config.Catalog`) : le client n'envoie que
+  l'`id` ; coûts, effets et possession (`oneTime`) sont validés/appliqués côté serveur. Types :
+  `bundle` (3 **starter packs** Urban/Corporate/Young = véhicule + tenue), `cosmetic` (tenue insérée
+  dans `player_outfits`), `vehicle` (insert `player_vehicles`, **mods neutres**, aucune performance),
+  `rank` (grade VIP → `metadata.premium.rank` + principal ace), `perk` (slots → `metadata.premium.perks`).
+- Possession/état persistés dans `metadata.premium` (qb-core) ; audit dans **`ubuntu_premium_purchases`**
+  (schéma `premium.sql`). NUI `/boutique` (ou PNJ + blip). ⚠️ Ajouter un article = 1 entrée dans
+  `Config.Catalog` (rien d'autre).
+
+### `ubuntu-admin` — panel de gestion des joueurs (staff)
+- NUI `/admin` (keybind défaut **F6**), **gated par permissions ace** (`Config.AllowedGroups` =
+  `god`/`admin`/`mod`, via `QBCore.Functions.HasPermission`). **Chaque action est revérifiée côté
+  serveur** — jamais de confiance client (le client ne fait qu'afficher + exécuter les effets locaux
+  poussés par le serveur : revive/heal/freeze/teleport/spectate).
+- Actions : kick, **ban** (INSERT `bans` → rejet géré par qb-core au `playerConnecting`), argent
+  (cash/bank/momo/**kubi** via l'export premium), job & grade (validés contre `QBCore.Shared.Jobs`),
+  aller/amener (coords serveur-side OneSync), observer, réanimer/soigner/geler, annonce globale.
+- **Logs Discord** de chaque action via le webhook `discord_webhook` (convar déjà dans le template).
+- **Ordre de chargement** : `ubuntu-premium` **avant** `ubuntu-admin` (export `AddKubi`) — respecté
+  dans [`config/server.cfg.template`](config/server.cfg.template).
+
+> **SQL des ressources `[custom]`** : contrairement aux clones (`data/resources`), leurs `.sql` sont
+> importés par une étape dédiée de [`scripts/install-resources.sh`](scripts/install-resources.sh)
+> (idempotente, `CREATE TABLE IF NOT EXISTS`, rejouée à chaque `make resources`).
+
 ## Vérification (sans client GTA)
 
 ```bash
 docker compose run --rm -e TXADMIN_ENABLE=false fivem
-# attendu : ~26 lignes "Started resource ...", 0 "Couldn't start", oxmysql "connection established"
-docker compose exec mariadb mariadb -ufivem -p<pass> fivem -e "SHOW TABLES;"   # players, apartments, player_vehicles, bank_accounts...
+# attendu : ~28 lignes "Started resource ..." (dont ubuntu-premium & ubuntu-admin), 0 "Couldn't start", oxmysql "connection established"
+docker compose exec mariadb mariadb -ufivem -p<pass> fivem -e "SHOW TABLES;"   # players, player_vehicles, bans, ubuntu_premium_purchases...
 ```
 
-Le test en jeu (création de perso, `/momo`, achats, job moto-taxi) nécessite un vrai client FiveM.
+Le test en jeu (création de perso, `/momo`, `/boutique`, `/admin`, achats, job moto-taxi) nécessite un vrai client FiveM.
 
 ## Wiki joueur ([`wiki/`](wiki/))
 

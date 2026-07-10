@@ -7,6 +7,43 @@ un versionnage sémantique souple : `MAJEUR.MINEUR.CORRECTIF`.
 
 ---
 
+## [1.3.0] — 2026-07-10 — Boutique premium (Kubi) & panel de gestion des joueurs
+
+Deux briques de la roadmap [`vision_global.md`](vision_global.md) / du guide FiveM : **Phase 14 —
+Monétisation** (boutique premium non pay-to-win) et **Phase 12 — Administration** (UI de gestion des
+joueurs). Deux nouvelles ressources maison dans [`resources/[custom]`](resources/), logique
+**serveur-authoritative**, NUI au **design épuré style Apple** (accent `#b71540`), locales fr/en.
+
+### Ajouté
+
+- **Monnaie premium « Kubi »** — nouveau type d'argent qb-core `kubi` (points de dons, hors économie
+  RP, non pay-to-win) dans [`overrides/qb-core/config.lua`](overrides/qb-core/config.lua). Créditée par
+  un admin (`/addkubi <id> <montant>`, ace-gated) ou l'export `ubuntu-premium:AddKubi`.
+- **Ressource `ubuntu-premium`** (boutique premium) — [`resources/[custom]/ubuntu-premium`](resources/) :
+  storefront **NUI** (`/boutique` ou PNJ « Boutique Premium » + blip). Catalogue **serveur-authoritative**
+  (le client n'envoie que l'`id`, coûts/possession validés serveur, achats `oneTime` idempotents) :
+  **3 starter packs** (Urban / Corporate / Young = transport + tenue), **cosmétiques** (tenues via la
+  garde-robe `player_outfits`), **véhicules cosmétiques** (insert `player_vehicles`, sans performance),
+  **grade donateur VIP/VIP+**, **confort** (slots perso/garage en métadonnée). Journal d'audit
+  `ubuntu_premium_purchases`.
+- **Ressource `ubuntu-admin`** (gestion des joueurs) — [`resources/[custom]/ubuntu-admin`](resources/) :
+  panel **NUI** (`/admin`, défaut **F6**) **gated par permissions ace** (`god`/`admin`/`mod`), chaque
+  action **revérifiée côté serveur**. Liste des joueurs en ligne (identité, métier, argent, ping) + actions :
+  **kick, ban** (table `bans`, rejet géré par qb-core à la reconnexion), **argent** (cash/bank/momo/kubi),
+  **job & grade**, **téléportation** (aller/amener), **observation**, **réanimer/soigner/geler**,
+  **créditer des Kubi**, **annonce globale**. **Logs Discord** de chaque action (webhook `discord_webhook`).
+
+### Modifié
+
+- [`config/server.cfg.template`](config/server.cfg.template) — `ensure ubuntu-premium` puis
+  `ensure ubuntu-admin` (ordre : premium avant admin pour l'export `AddKubi`).
+- [`scripts/install-resources.sh`](scripts/install-resources.sh) — importe désormais aussi le SQL des
+  ressources `resources/[custom]/**/*.sql` (idempotent, `CREATE TABLE IF NOT EXISTS`).
+- [`wiki/`](wiki/) — `commandes` (`/boutique`) et `economie` (section **Kubi** / boutique premium /
+  non pay-to-win).
+
+---
+
 ## [1.2.0] — 2026-07-10 — Couche RP QBCore (thème Cameroun / Afrique centrale)
 
 Ajout d'un serveur RP **jouable** par-dessus l'infrastructure Docker (phases 1 & 2 de la roadmap
@@ -112,6 +149,7 @@ Socle : déploiement d'un serveur FiveM reproductible, configurable exclusivemen
 
 ---
 
+[1.3.0]: #130--2026-07-10--boutique-premium-kubi--panel-de-gestion-des-joueurs
 [1.2.0]: #120--2026-07-10--couche-rp-qbcore-thème-cameroun--afrique-centrale
 [1.1.0]: #110--reverse-proxy-monitoring--cicd-v2
 [1.0.0]: #100--plateforme-docker-fivem-v1
