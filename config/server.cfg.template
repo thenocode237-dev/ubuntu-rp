@@ -13,6 +13,11 @@ sv_hostname "${SERVER_NAME}"
 sets sv_projectName "${SERVER_NAME}"
 sets sv_projectDesc "${SERVER_DESCRIPTION}"
 sets tags "${SV_TAGS}"
+# Icône serveur (navigateur FiveM) : déposez un PNG 96x96 dans config/server-icon.png
+# puis décommentez la ligne ci-dessous (chemin relatif au cwd = /opt/fivem).
+# Si l'icône n'apparaît pas sous txAdmin, utilisez le chemin absolu
+# "/opt/fivem/config/server-icon.png".
+# load_server_icon "config/server-icon.png"
 
 # --- Capacité & synchronisation ----------------------------------------------
 sv_maxclients ${MAX_CLIENTS}
@@ -44,8 +49,12 @@ set discord_webhook "${DISCORD_WEBHOOK}"
 # --- Ressources (installées par `make resources` / scripts/install-resources.sh,
 # montées sur /opt/fivem/resources ; nos ressources custom viennent du dépôt via
 # resources/[custom]). L'ordre compte : oxmysql puis qb-core avant tout le reste.
+# Écran de chargement thématisé : sans dépendance, chargé en premier pour s'afficher au plus tôt.
+ensure ubuntu-loadscreen
 ensure oxmysql
 ensure qb-core
+# HUD + minimap QBCore permanente (touche « carte » via réglages HUD) — tôt après qb-core.
+ensure qb-hud
 ensure PolyZone
 ensure interact-sound
 ensure qb-menu
@@ -61,6 +70,8 @@ ensure qb-apartments
 ensure qb-weapons
 ensure qb-inventory
 ensure qb-banking
+# Téléphone joueur (touche « Open Phone » rebindable) — après qb-banking/qb-apartments (dépendances).
+ensure qb-phone
 ensure qb-management
 ensure qb-shops
 ensure qb-vehicleshop

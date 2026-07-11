@@ -63,6 +63,8 @@ RESOURCES=(
     "[core]|qb-interior|https://github.com/qbcore-framework/qb-interior|f1227e533666c0ce55ce9dfab905512da6da9ea3"
     "[core]|qb-weapons|https://github.com/qbcore-framework/qb-weapons|bcce86cecf006ce028c19bad8f51682a6d17815a"
     "[core]|qb-inventory|https://github.com/qbcore-framework/qb-inventory|5edddc339c87b9099c8f4f6f493f61d0916716ec"
+    "[core]|qb-hud|https://github.com/qbcore-framework/qb-hud|2bc4ec3c9579fa3bad5591cfd0be8faa5bece355"
+    "[core]|qb-phone|https://github.com/qbcore-framework/qb-phone|6056046b0f5ecd2e124aea98adf277efac1c92e8"
     "[economy]|qb-banking|https://github.com/qbcore-framework/qb-banking|2181635bfb4449e21c755ec42360ff410d97b5f9"
     "[economy]|qb-shops|https://github.com/qbcore-framework/qb-shops|8f912065280fe7d09a17e8ea993b8dd55983cefd"
     "[economy]|qb-vehicleshop|https://github.com/qbcore-framework/qb-vehicleshop|e6e7a3bee0b037870f61b4981f0d9685722588c4"

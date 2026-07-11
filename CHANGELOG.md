@@ -7,6 +7,64 @@ un versionnage sémantique souple : `MAJEUR.MINEUR.CORRECTIF`.
 
 ---
 
+## [1.5.0] — 2026-07-11 — Téléphone, carte (minimap) & touches joueur
+
+Ajout des ressources joueur manquantes : un **téléphone** et un **HUD/minimap** QBCore, ce qui
+rend disponibles les **touches utilisateur** (téléphone / carte) dans *Paramètres > Touches* de
+FiveM et affiche la minimap en permanence — donc les **blips des services** deviennent visibles.
+
+### Ajouté
+
+- **`qb-hud`** (pin `2bc4ec3c`, 2026-05-20) — HUD de statut + **minimap QBCore permanente**
+  (`DisplayRadar(true)`) et commande `menu` (réglages HUD : afficher/masquer la carte). Rend
+  visibles les blips déjà créés par les services (banque, magasins, concession, garages, taxi,
+  éboueur, station-service, MoMo, boutique premium). Dépend de `qb-core`.
+- **`qb-phone`** (pin `6056046b`, 2026-05-20) — téléphone joueur (messages, banque, annuaire…)
+  avec **touche `Open Phone`** enregistrée via `RegisterKeyMapping('phone', …)` (rebindable dans
+  *Paramètres > Touches*). Dépend de `qb-core`, `qb-apartments`, `oxmysql` (déjà installés) ; les
+  tables `phone_*` / `player_contacts` sont déjà fournies par le `qbcore.sql` importé (aucun SQL
+  supplémentaire). Locale FR active via `setr qb_locale "fr"`.
+
+### Modifié
+
+- [`scripts/install-resources.sh`](scripts/install-resources.sh) — deux entrées épinglées ajoutées
+  au tableau `RESOURCES` (`qb-hud`, `qb-phone`, catégorie `[core]`).
+- [`config/server.cfg.template`](config/server.cfg.template) — `ensure qb-hud` juste après
+  `qb-core` ; `ensure qb-phone` après `qb-banking` (donc après sa dépendance `qb-apartments`),
+  avant `ubuntu-mobilemoney`.
+
+---
+
+## [1.4.0] — 2026-07-10 — Écran de chargement & identité serveur
+
+Habillage du serveur aux couleurs du RP camerounais / Afrique centrale : un écran de chargement
+thématisé (fond, logo, barre de progression, astuces RP, musique d'attente) et une identité de
+serveur affinée dans le navigateur FiveM.
+
+### Ajouté
+
+- **Ressource `ubuntu-loadscreen`** — [`resources/[custom]/ubuntu-loadscreen`](resources/) :
+  écran de chargement **NUI** (`loadscreen`) thématisé Cameroun (accents drapeau vert/rouge/jaune,
+  logo « UBUNTU RP », sous-titre « Douala • Afrique centrale »). **Barre de progression** pilotée par
+  les events loadscreen FiveM (`loadProgress`/`initFunctionInvoking`…), **astuces RP** rotatives en
+  français (`/momo`, bendskin, maquis, DOVV/Tradex, `/boutique`…), **image de fond** (`assets/background.jpg`)
+  avec voile sombre, et **musique d'attente** en boucle (`assets/music.mp3`) avec bouton mute mémorisé
+  (`localStorage`) et dégradation silencieuse si le fichier manque. Emplacement `logo.png` optionnel
+  (logo texte par défaut) documenté dans [`assets/README.md`](resources/).
+- **Icône serveur** — directive `load_server_icon` (commentée) dans
+  [`config/server.cfg.template`](config/server.cfg.template) : déposer un PNG 96×96 dans
+  `config/server-icon.png` puis décommenter.
+
+### Modifié
+
+- [`config/server.cfg.template`](config/server.cfg.template) — `ensure ubuntu-loadscreen` en tête du
+  bloc ressources (affichage au plus tôt) + bloc `load_server_icon` documenté.
+- [`.env`](.env) / [`.env.example`](.env.example) — `SERVER_DESCRIPTION` (« Roleplay camerounais •
+  Douala • FCFA, MoMo, bendskin, maquis • Afrique centrale ») et `SV_TAGS`
+  (`… afrique, cameroun, qbcore`) affinés.
+
+---
+
 ## [1.3.0] — 2026-07-10 — Boutique premium (Kubi) & panel de gestion des joueurs
 
 Deux briques de la roadmap [`vision_global.md`](vision_global.md) / du guide FiveM : **Phase 14 —

@@ -86,7 +86,14 @@ les prix véhicules en FCFA (×300), applique les **overrides**, puis importe le
 - **Cohérence des pins** : les dépôts `qb-*` évoluent ensemble → épingler des refs contemporaines.
   Le tableau `RESOURCES` du script est la source de vérité ; re-run = re-pin.
 - **Dépendances dures** découvertes au boot : `qb-inventory` requiert `qb-weapons`, `qb-apartments`
-  requiert `qb-interior` (inclus dans l'ensemble épinglé).
+  requiert `qb-interior` (inclus dans l'ensemble épinglé) ; `qb-phone` requiert `qb-apartments`
+  (chargé avant lui dans le template).
+- **Interface joueur (touches & carte)** : `qb-hud` (HUD statut + **minimap QBCore permanente**,
+  commande `menu`) et `qb-phone` (téléphone, touche `Open Phone` via `RegisterKeyMapping`, rebindable
+  dans *Paramètres > Touches*) sont épinglés dans le tableau `RESOURCES`. `qb-hud` s'`ensure` juste
+  après `qb-core`, `qb-phone` après `qb-banking`. Les tables `phone_*`/`player_contacts` sont fournies
+  par le `qbcore.sql` importé (pas de SQL propre). Sans `qb-hud`, la minimap (et donc les blips des
+  services) ne s'affichait qu'en véhicule.
 - **Import SQL** : schéma agrégé `qbcore.sql` (dépôt `txAdminRecipe`, URL pinnée) + les `*.sql` des
   ressources (non-fatals, `migrate*`/`*upgrade*` exclus). Marqueur `data/.qbcore-sql-imported`
   (le supprimer force un ré-import).
@@ -138,6 +145,19 @@ pattern que `ubuntu-mobilemoney` : **logique 100 % serveur-authoritative**, loca
 - **Ordre de chargement** : `ubuntu-premium` **avant** `ubuntu-admin` (export `AddKubi`) — respecté
   dans [`config/server.cfg.template`](config/server.cfg.template).
 
+### `ubuntu-loadscreen` — écran de chargement thématisé
+- Ressource **NUI `loadscreen`** (pas de logique serveur, aucune dépendance) : `ensure` **en tête** du
+  bloc ressources du template pour s'afficher au plus tôt. Thème Cameroun (accents drapeau, logo
+  « UBUNTU RP », « Douala • Afrique centrale »), barre de progression pilotée par les events loadscreen
+  FiveM, astuces RP rotatives (fr), et **musique d'attente** en boucle (bouton mute mémorisé, dégradation
+  silencieuse si absente).
+- **Médias** dans `html/assets/` (fournis par l'utilisateur, versionnés) : `background.jpg` (fond, voile
+  sombre CSS) + `music.mp3`. `logo.png` optionnel (logo texte sinon) → décommenter sa ligne `files{}`.
+  Remplacer un média = même nom de fichier + reload. Voir `html/assets/README.md`.
+- **Icône serveur** (distincte du loadscreen) : PNG **96×96** dans `config/server-icon.png` +
+  `load_server_icon` (commenté dans le template ; passer en chemin absolu `/opt/fivem/config/server-icon.png`
+  si l'icône ne s'affiche pas sous txAdmin).
+
 > **SQL des ressources `[custom]`** : contrairement aux clones (`data/resources`), leurs `.sql` sont
 > importés par une étape dédiée de [`scripts/install-resources.sh`](scripts/install-resources.sh)
 > (idempotente, `CREATE TABLE IF NOT EXISTS`, rejouée à chaque `make resources`).
@@ -146,7 +166,7 @@ pattern que `ubuntu-mobilemoney` : **logique 100 % serveur-authoritative**, loca
 
 ```bash
 docker compose run --rm -e TXADMIN_ENABLE=false fivem
-# attendu : ~28 lignes "Started resource ..." (dont ubuntu-premium & ubuntu-admin), 0 "Couldn't start", oxmysql "connection established"
+# attendu : ~30 lignes "Started resource ..." (dont ubuntu-loadscreen, ubuntu-premium & ubuntu-admin), 0 "Couldn't start", oxmysql "connection established"
 docker compose exec mariadb mariadb -ufivem -p<pass> fivem -e "SHOW TABLES;"   # players, player_vehicles, bans, ubuntu_premium_purchases...
 ```
 
