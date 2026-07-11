@@ -21,8 +21,10 @@
     <main class="stage">
         <!-- Logo : texte stylé par défaut ; un logo.png remplacera le texte s'il est présent -->
         <div class="brand">
-            <img id="logo-img" class="logo-img" src="assets/logo.png" alt="" onerror="this.style.display='none'">
-            <h1 class="logo-text">
+            <img id="logo-img" class="logo-img" src="assets/logo.png" alt="UBUNTU RP"
+                 onload="var t=document.getElementById('logo-text'); if(t){t.style.display='none';}"
+                 onerror="this.style.display='none';">
+            <h1 id="logo-text" class="logo-text">
                 <span class="logo-ubuntu">UBUNTU</span><span class="logo-rp">RP</span>
                 <span class="logo-star">★</span>
             </h1>

@@ -42,6 +42,12 @@ QBCORE_SQL_URL="https://raw.githubusercontent.com/qbcore-framework/txAdminRecipe
 OXMYSQL_VERSION="v2.9.1"
 OXMYSQL_URL="https://github.com/overextended/oxmysql/releases/download/${OXMYSQL_VERSION}/oxmysql.zip"
 
+# ox_lib se distribue aussi en release BUILDÉE (init.lua + web/build). Requise
+# UNIQUEMENT par la stack Housing (ps-housing/ps-realtor), désactivée par défaut
+# dans le template — mais installée/prête (cf. choix « stagé mais désactivé »).
+OXLIB_VERSION="v3.38.0"
+OXLIB_URL="https://github.com/overextended/ox_lib/releases/download/${OXLIB_VERSION}/ox_lib.zip"
+
 # -----------------------------------------------------------------------------
 # Ensemble cohérent de ressources, épinglé le 2026-07-10 (HEAD contemporains).
 # Pour mettre à jour : changer le SHA/tag puis relancer `make resources`.
@@ -50,6 +56,7 @@ OXMYSQL_URL="https://github.com/overextended/oxmysql/releases/download/${OXMYSQL
 RESOURCES=(
     "[standalone]|PolyZone|https://github.com/qbcore-framework/PolyZone|0f9003080706d61ff29b9b3db5332d407632d4df"
     "[standalone]|interact-sound|https://github.com/qbcore-framework/interact-sound|4fe7c549518efa599ee561db0648b3e671a00a04"
+    "[standalone]|rpemotes-reborn|https://github.com/alberttheprince/rpemotes-reborn|834505f8c501dba794ba4c1515f84d69bb23a282"
     "[core]|qb-core|https://github.com/qbcore-framework/qb-core|37d3b84866b05b2f204a8d75cc4cc515cee8f174"
     "[core]|qb-multicharacter|https://github.com/qbcore-framework/qb-multicharacter|772d5eb13cfceb2bec887539845d42a6c7501a04"
     "[core]|qb-spawn|https://github.com/qbcore-framework/qb-spawn|8c39fb621812309ca3f8ea2a427455c63e4dfeeb"
@@ -74,6 +81,16 @@ RESOURCES=(
     "[jobs]|LegacyFuel|https://github.com/InZidiuz/LegacyFuel|a168ec5b454fc0dcda9804390ba855138dcac2b6"
     "[jobs]|qb-taxijob|https://github.com/qbcore-framework/qb-taxijob|2dadaf64c99a2dbb11427650b2e3b08a75b696ae"
     "[jobs]|qb-garbagejob|https://github.com/qbcore-framework/qb-garbagejob|3d8e544163daa40480a2dae9ebf5518302de8ef4"
+    "[jobs]|qb-policejob|https://github.com/qbcore-framework/qb-policejob|4abcce96993765b9df528dd0b19147dc078ba141"
+    "[jobs]|qb-ambulancejob|https://github.com/qbcore-framework/qb-ambulancejob|9d01cc938007665d3657837b3e1da89f039f38b2"
+    "[jobs]|qb-mechanicjob|https://github.com/qbcore-framework/qb-mechanicjob|1d014e1ba73d21b962dd048daeea563fcc320d86"
+    "[jobs]|qb-truckerjob|https://github.com/qbcore-framework/qb-truckerjob|2d27b30b638552c6c76f6deba82355e48687135b"
+    # --- Stack Housing (ps-housing) : clonée/prête mais DÉSACTIVÉE dans le template
+    # (bloc `ensure` commenté). freecam d'origine (glitchdetector) a disparu → fork Deltanic.
+    # ps-housing est archivé (fév. 2026) mais fonctionnel ; à valider en jeu avant activation.
+    "[standalone]|fivem-freecam|https://github.com/Deltanic/fivem-freecam|9b3797d7ac2a6a8c6473d3bb73d1bf86399753d8"
+    "[economy]|ps-realtor|https://github.com/Project-Sloth/ps-realtor|99b92d643b70c5a19184944ab177cc9cd0b854b1"
+    "[economy]|ps-housing|https://github.com/Project-Sloth/ps-housing|2.0.7"
 )
 
 command -v git >/dev/null || die "git est requis"
@@ -122,9 +139,32 @@ install_oxmysql() {
     rm -rf "${tmp}"
 }
 
+# ox_lib : même modèle que oxmysql (release buildée). L'archive ox_lib.zip extrait
+# ses fichiers à la racine (pas de dossier ox_lib/ englobant) → on gère les deux cas.
+install_ox_lib() {
+    local dest="${RES_DIR}/[standalone]/ox_lib"
+    if [[ -f "${dest}/.pin" && "$(cat "${dest}/.pin")" == "${OXLIB_VERSION}" ]]; then
+        log "  ox_lib déjà en ${OXLIB_VERSION} — ignoré"
+        return 0
+    fi
+    log "  ox_lib ${OXLIB_VERSION} (release buildée)..."
+    command -v unzip >/dev/null || die "unzip est requis pour ox_lib"
+    local tmp
+    tmp="$(mktemp -d)"
+    curl -fsSL --retry 3 -o "${tmp}/ox_lib.zip" "${OXLIB_URL}" \
+        || { rm -rf "${tmp}"; die "téléchargement ox_lib impossible"; }
+    rm -rf "${dest}"
+    mkdir -p "${RES_DIR}/[standalone]"
+    unzip -qo "${tmp}/ox_lib.zip" -d "${tmp}/extract"
+    mv "${tmp}/extract/ox_lib" "${dest}" 2>/dev/null || mv "${tmp}/extract" "${dest}"
+    echo "${OXLIB_VERSION}" > "${dest}/.pin"
+    rm -rf "${tmp}"
+}
+
 log "Installation des ressources dans ${RES_DIR}/ ..."
 mkdir -p "${RES_DIR}"
 install_oxmysql
+install_ox_lib
 for entry in "${RESOURCES[@]}"; do
     IFS='|' read -r category name url ref <<< "${entry}"
     fetch_pinned "${category}" "${name}" "${url}" "${ref}"
@@ -170,18 +210,87 @@ apply_overrides
 
 # --- 3b. Devise en FCFA -------------------------------------------------------
 # Les ressources QBCore affichent le symbole « $ » (salaire, banque, armurerie,
-# magasins...). On réécrit les motifs de devise dans les chaînes Lua en suffixe
-# « FCFA ». Naturellement idempotent (le motif disparaît après réécriture) et
-# sans risque pour le NUI (on ne touche pas au JS `${...}`).
+# concession, garages, HUD, compteur taxi...). On le remplace partout par FCFA.
+# Deux couches :
+#  (a) motifs Lua interpolés (« $%{x} » / « $%s » / « $%d ») -> suffixe FCFA,
+#      appliqués à TOUS les .lua : le motif est sans ambiguïté = toujours de la devise.
+#  (b) correctifs CIBLÉS par fichier (NUI + libellés/concaténations spécifiques) :
+#      chaque sed est borné à un fichier connu, donc aucun risque de casser un
+#      « $ » non monétaire (motif Lua `gsub`, jQuery `$(`, template JS `${}`...).
+# Naturellement idempotent (le motif disparaît après réécriture) ; silencieux si
+# la ressource n'est pas (encore) installée. Note : qb-phone injecte sa devise
+# côté JS -> seules ses valeurs de démo statiques sont traitées ici.
 normalize_currency() {
-    if ! command -v perl >/dev/null; then
-        log "AVERTISSEMENT : perl absent — devise laissée en « \$ »"
-        return 0
+    log "Normalisation de la devise en FCFA..."
+
+    # (a) Chaînes Lua interpolées -> suffixe FCFA (sûr sur tous les .lua).
+    if command -v perl >/dev/null; then
+        find "${RES_DIR}" -name '*.lua' -print0 \
+            | xargs -0 perl -i -pe 's/\$ ?%\{(\w+)\}/%{$1} FCFA/g; s/\$%s/%s FCFA/g; s/\$%d/%d FCFA/g;'
+        # Montants/symboles codés en dur dans les fichiers de langue uniquement
+        # (chaînes d'affichage -> pas de code, donc sûr toutes langues confondues) :
+        #   « $500 » -> « 500 FCFA », « ($) » -> « (FCFA) », « Solde: $ » / « "$" » -> FCFA.
+        # (\x27 = apostrophe, \x22 = guillemet : évite les soucis de quoting shell.)
+        find "${RES_DIR}" -path '*/locale*/*.lua' -print0 \
+            | xargs -0 perl -i -pe 's/\$(\d[\d.,]*)/$1 FCFA/g; s/\(\$\)/(FCFA)/g; s/\$([\x27\x22])/FCFA $1/g;'
+    else
+        log "AVERTISSEMENT : perl absent — motifs Lua interpolés laissés en « \$ »"
     fi
-    log "Normalisation de la devise en FCFA (\$%{value} -> %{value} FCFA)..."
-    # -0777 non nécessaire : substitutions ligne à ligne.
-    find "${RES_DIR}" -name '*.lua' -print0 \
-        | xargs -0 perl -i -pe 's/\$%\{value\}/%{value} FCFA/g; s/\$%s/%s FCFA/g; s/\$%d/%d FCFA/g;'
+
+    # (b) Correctifs ciblés (bornés à un fichier -> sans risque).
+    _cur() {  # _cur <suffixe/chemin> <expr sed> [<expr sed>...]
+        local rel="$1"; shift
+        local file
+        file="$(find "${RES_DIR}" -path "*/${rel}" -type f 2>/dev/null | head -n1)"
+        [[ -z "${file}" ]] && return 0
+        local e; for e in "$@"; do sed -i "${e}" "${file}"; done
+        log "  FCFA: ${rel}"
+    }
+
+    # HUD (toujours visible) : <span id="sign">$&nbsp;</span> -> FCFA (préfixe).
+    _cur "qb-hud/html/index.html" 's/>\$&nbsp;</>FCFA\&nbsp;</g'
+
+    # Banque : « $ » collé devant la valeur Vue -> suffixe FCFA.
+    _cur "qb-banking/html/index.html" \
+        's/>${{ formatCurrency(playerCash) }}</>{{ formatCurrency(playerCash) }} FCFA</g' \
+        's/>${{ formatCurrency(account.balance) }}</>{{ formatCurrency(account.balance) }} FCFA</g'
+
+    # Inventaire-boutique (prix supérette/magasins) : « $ » devant le prix -> suffixe FCFA.
+    # (Deux sed sans apostrophe pour ne pas casser le quoting shell autour de 'other'.)
+    _cur "qb-inventory/html/index.html" \
+        's/<p>${{ getItemInSlot/<p>{{ getItemInSlot/g' \
+        's/).price }}<\/p>/).price }} FCFA<\/p>/g'
+
+    # Garages (prix fourrière + solde financement) : "$" -> FCFA.
+    _cur "qb-garages/html/script.js" \
+        's/"\$" + v.depotPrice.toFixed(0)/v.depotPrice.toFixed(0) + " FCFA"/g' \
+        's/"Balance: \$" +/"Balance: FCFA " +/g'
+
+    # Compteur taxi (bendskin) : HTML statique + valeurs live du JS ("$ " -> FCFA).
+    _cur "qb-taxijob/html/meter.html" \
+        's/\$ 0\.00/0.00 FCFA/g' \
+        's/Total Price \$/Prix total (FCFA)/g'
+    _cur "qb-taxijob/html/meter.js" 's/"\$ /"FCFA /g'
+
+    # LegacyFuel : "~g~$" .. cost -> "~g~" .. cost .. " FCFA" (préfixe couleur conservé).
+    _cur "LegacyFuel/config.lua" 's/~g~\$" \.\. Config.JerryCanCost/~g~" .. Config.JerryCanCost .. " FCFA"/g'
+    _cur "LegacyFuel/source/fuel_client.lua" 's/~g~\$" \.\. Round(currentCost, 1)/~g~" .. Round(currentCost, 1) .. " FCFA"/g'
+
+    # (Coffre société « Solde: $ » et concession « Prix: $ »/« ($) » sont couverts
+    #  par la passe globale sur les fichiers de langue ci-dessus, toutes langues.)
+
+    # Téléphone : la devise est injectée côté JS via l'entité HTML « &#36; » (= $),
+    # plus quelques « "$" » (app crypto) et des valeurs de démo statiques. L'entité
+    # « &#36; » ne sert QUE d'affichage monétaire dans qb-phone -> remplacement sûr
+    # sur toute la ressource (banque, solde, virements, factures, crypto).
+    local phone
+    phone="$(find "${RES_DIR}" -path '*/qb-phone' -type d 2>/dev/null | head -n1)"
+    if [[ -n "${phone}" ]] && command -v perl >/dev/null; then
+        find "${phone}" \( -name '*.js' -o -name '*.html' -o -name '*.lua' \) -print0 \
+            | xargs -0 perl -i -pe 's/&#36; ?/FCFA /g; s/<p>\$(\d[\d.,]*)/<p>$1 FCFA/g; s/>\$\x27/>FCFA \x27/g; s/\x27\$\x27 \.\. /\x27FCFA \x27 .. /g;'
+        [[ -f "${phone}/html/js/crypto.js" ]] && sed -i 's/"\$"/"FCFA "/g' "${phone}/html/js/crypto.js"
+        log "  FCFA: qb-phone (&#36; -> FCFA)"
+    fi
 }
 normalize_currency
 
@@ -252,5 +361,29 @@ import_custom_sql() {
     return 0
 }
 import_custom_sql
+
+# --- 6. SQL Housing (ps-housing) ----------------------------------------------
+# ps-housing range son schéma dans « README - INSTALL INSTRUCTIONS/QBCore/properties.sql »
+# (trop profond pour le scan générique de import_sql, et il existe une variante QBOX à
+# ne PAS importer). Import dédié, idempotent via marqueur. Ne fait rien si le clone est
+# absent (stack Housing non installée) ou MariaDB injoignable.
+import_housing_sql() {
+    local src="${RES_DIR}/[economy]/ps-housing/README - INSTALL INSTRUCTIONS/QBCore/properties.sql"
+    [[ -f "${src}" ]] || return 0
+    local marker="data/.ps-housing-sql-imported"
+    [[ -f "${marker}" ]] && { log "Schéma ps-housing déjà importé — ignoré"; return 0; }
+    local dbuser="${MYSQL_USER:-fivem}" dbpass="${MYSQL_PASSWORD:-}" db="${MYSQL_DATABASE:-fivem}"
+    if ! docker compose exec -T mariadb mariadb -u"${dbuser}" -p"${dbpass}" \
+            -e "SELECT 1" "${db}" >/dev/null 2>&1; then
+        log "MariaDB injoignable — schéma ps-housing non importé (relancez après 'make up')."
+        return 0
+    fi
+    log "Import du schéma ps-housing (properties.sql, variante QBCore)..."
+    docker compose exec -T mariadb mariadb -u"${dbuser}" -p"${dbpass}" "${db}" < "${src}" 2>/dev/null \
+        && touch "${marker}" \
+        || log "  AVERTISSEMENT : import ps-housing partiel — ignoré (supprimez ${marker} pour réessayer)."
+    return 0
+}
+import_housing_sql
 
 log "Terminé. Ressources prêtes — (re)démarrez le serveur : make restart"

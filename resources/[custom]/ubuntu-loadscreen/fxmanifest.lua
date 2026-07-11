@@ -13,7 +13,7 @@ files {
     'html/app.js',
     'html/assets/background.jpg',
     'html/assets/music.mp3',
-    -- 'html/assets/logo.png',  -- décommentez si vous ajoutez un logo image (voir html/assets/README.md)
+    'html/assets/logo.png',
 }
 
 lua54 'yes'

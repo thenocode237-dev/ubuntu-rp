@@ -7,6 +7,205 @@ un versionnage sémantique souple : `MAJEUR.MINEUR.CORRECTIF`.
 
 ---
 
+## [1.8.3] — 2026-07-11 — Logo officiel du serveur (icône + loadscreen)
+
+### Ajouté
+
+- **Logo officiel Ubuntu RP** (bouclier V esport, thème GTA/Douala, doré/orange) installé aux deux
+  emplacements « logo serveur » de FiveM, depuis une source carrée 1254×1254 (resize PIL) :
+  - **Icône serveur** — `config/server-icon.png` (PNG **96×96**), activée par
+    `load_server_icon "/opt/fivem/config/server-icon.png"` dans
+    [`config/server.cfg.template`](config/server.cfg.template) (chemin absolu = fiable sous txAdmin ;
+    `config/` est monté `./config:/opt/fivem/config`). Visible dans le navigateur FiveM / txAdmin.
+  - **Logo du loadscreen** — `resources/[custom]/ubuntu-loadscreen/html/assets/logo.png` (512×512),
+    déclaré dans le `fxmanifest.lua` ; l'`<img>` **masque le logo texte** au chargement via son
+    `onload` (fallback `onerror` sur le texte si le fichier est retiré). Sous-titre « Douala • Afrique
+    centrale » conservé.
+
+---
+
+## [1.8.2] — 2026-07-11 — Devise FCFA partout (fin du symbole « $ »)
+
+### Corrigé
+
+- **Symbole « $ » remplacé par FCFA dans toutes les ressources** (HUD, banque, téléphone/crypto,
+  concession, garages, coffres société, compteur taxi, station-service, salaires, notifications…).
+  Étape **`normalize_currency()`** de [`scripts/install-resources.sh`](scripts/install-resources.sh)
+  (rejouée à chaque `make resources`, idempotente), en deux couches :
+  - **(a) globale** sur tous les `.lua` : motifs interpolés sans ambiguïté `$%{x}` / `$%s` / `$%d`
+    → suffixe ` FCFA` ; et sur les **fichiers de langue** uniquement (toutes langues) : montants
+    codés en dur `$500` → `500 FCFA`, `($)` → `(FCFA)`, libellés `Solde: $` / `"$"` → FCFA.
+  - **(b) ciblée** par fichier (aucun risque sur un `$` non monétaire — motif Lua, `$(` jQuery,
+    `${}` template, liste de caractères, table de largeurs NativeUI) : `qb-hud` (HUD), `qb-banking`
+    (Vue), **`qb-inventory`** (prix des supérettes/magasins — l'UI d'inventaire-boutique affiche le
+    prix), `qb-garages`, `qb-taxijob` (`meter.html`/`meter.js`), `LegacyFuel`, et **`qb-phone`**
+    (entité HTML `&#36;`, `"$"`, valeurs de démo, notifications — banque + crypto).
+  - Appliqué **aussi aux clones déjà installés** pour effet immédiat. Le formateur de
+    `qb-multicharacter` (fr-FR) et son suffixe ` FCFA` (v1.7.2) restent en place.
+
+---
+
+## [1.8.1] — 2026-07-11 — Correctif : chute à travers la map au spawn
+
+### Corrigé
+
+- **Spawn : le personnage traversait la map (chute dans les égouts) et se réveillait à l'hôpital.**
+  Au chargement, `qb-spawn`/`qb-multicharacter` plaçaient le joueur (`SetEntityCoords`) puis le
+  dégelaient **avant** que la collision de la map ne soit chargée autour de lui → le ped tombait à
+  travers le sol, encaissait d'énormes dégâts de chute, et `qb-ambulancejob` le passait en
+  « blessé/mort » (alerte « appelez les secours » + réveil sur un lit d'hôpital). Nouvelle ressource
+  maison **`ubuntu-antichute`** ([`resources/[custom]/ubuntu-antichute`](resources/), client-only) :
+  sur `QBCore:Client:OnPlayerLoaded`, elle **re-gèle le ped** et force `RequestCollisionAtCoord` en
+  boucle jusqu'à `HasCollisionLoadedAroundEntity` (garde-fou 15 s) avant de le relâcher — couvre
+  nouveau perso, reconnexion et réanimation SAMU. `ensure` après `qb-spawn`. Aucun fichier upstream
+  modifié (survit à un re-pin), **0 SQL**.
+
+---
+
+## [1.8.0] — 2026-07-11 — Contenu plébiscité : emotes, braquages & drogue de rue (+ housing stagé)
+
+Après un vote, ajout des **4 grands classiques RP** appréciés des joueurs et présents sur la plupart
+des serveurs, mais absents ici : un **menu d'emotes**, des **braquages**, une **économie illégale
+(drogue de rue)** et la **stack Housing** (`ps-housing`, installée mais désactivée en attente de
+validation en jeu). Les 3 premières sont des features **serveur-authoritative**, thématisées Douala,
+locales fr/en.
+
+### Ajouté
+
+- **`rpemotes-reborn`** (standalone, pin `834505f8`) — menu d'emotes/animations le plus populaire de
+  FiveM (support QBCore) : `/e`, danses, gestes, **mains en l'air**, walkstyles. Gratuit, **0 SQL**.
+  Touche « Emote Menu » rebindable dans *Paramètres > Touches*. `ensure` après `interact-sound`.
+- **`ubuntu-braquages`** ([`resources/[custom]/ubuntu-braquages`](resources/)) — braquages
+  **100 % serveur-authoritative**, butin **FCFA**, **alerte Police** (blip clignotant + notif aux
+  policiers en service) et cooldowns. Cibles data-driven thématisées : **supérettes** (DOVV Akwa,
+  Mahima Ndokoti, Santa Lucia Bonabéri — à main armée), **distributeurs** (Tradex, Bépanda — kit
+  électronique) et **banques** (Atlantique, Afriland — thermite, présence policière renforcée). Seuil
+  `minPolice`, items **déjà présents dans qb-core** (aucun nouvel item), anti-triche serveur (distance,
+  durée mini). Locales fr/en. `ensure` après `qb-policejob`.
+- **`ubuntu-drogue`** ([`resources/[custom]/ubuntu-drogue`](resources/)) — vente de **drogue de rue**
+  aux PNJ dans les **quartiers chauds** (Ndokoti, Bépanda, Bonabéri, abords du Marché Mokolo), **prix
+  dynamiques** (zone/heat), **chaleur** cumulée → **alerte Police** au seuil + « lay low », **grossiste**
+  (PNJ + blip discret + menu qb-menu) pour l'approvisionnement. Produits = **baggies qb-core existants**
+  (aucun nouvel item). Logique **serveur-authoritative** (possession, prix, chaleur, cooldown validés
+  serveur), locales fr/en. `ensure` après `qb-policejob`, avant `ubuntu-location`.
+- **Stack Housing (`ps-housing`) — installée mais DÉSACTIVÉE.** Pins ajoutés (`ox_lib` v3.38.0 en
+  release buildée, `fivem-freecam` fork Deltanic `9b3797d7`, `ps-realtor` `99b92d64`, `ps-housing`
+  tag `2.0.7`) + **import SQL dédié** de `properties.sql` (variante QBCore). Le bloc `ensure` reste
+  **commenté** dans le template : `ps-housing` est **archivé** (fév. 2026), streame des shells MLO et
+  introduit `ox_lib` → à **valider en jeu** avant activation (décommenter 4 lignes).
+
+### Modifié
+
+- [`scripts/install-resources.sh`](scripts/install-resources.sh) — pin `rpemotes-reborn` ; fonction
+  `install_ox_lib` (release buildée, calquée sur `install_oxmysql`) ; pins `fivem-freecam`/`ps-realtor`/
+  `ps-housing` ; étape `import_housing_sql` (SQL niché, idempotent via marqueur).
+- [`config/server.cfg.template`](config/server.cfg.template) — `ensure rpemotes-reborn`,
+  `ensure ubuntu-braquages`, `ensure ubuntu-drogue` ; bloc Housing **commenté** après `qb-apartments`.
+- [`wiki/`](wiki/) — `economie` (braquages & drogue = revenus/risques) et `commandes` (emotes `/e`).
+
+---
+
+## [1.7.2] — 2026-07-11 — Correctif : écran noir à la création de personnage
+
+### Corrigé
+
+- **`qb-multicharacter` — écran noir à la création/sélection de perso.** Son UI est une app **Vuetify**
+  qui chargeait `vuetify.js` / `vuetify.min.css` et `axios` depuis des **CDN externes**
+  ([html/index.html](data/resources/[core]/qb-multicharacter/html/index.html)) ; quand le client ne peut
+  pas les atteindre, le conteneur `<v-app>` reste vide → **écran noir** (souris prise mais rien à
+  l'écran). Les libs sont désormais **rapatriées en local** via un override
+  ([`overrides/qb-multicharacter/html/vendor/`](overrides/) + `index.html`/`fxmanifest.lua` patchés) — plus
+  aucune dépendance CDN pour le rendu. `vue.js` était déjà local ; la police Material Symbols (icônes)
+  reste en CDN (cosmétique). Appliqué par `make resources` (idempotent) et copié sur le clone existant.
+- **`qb-multicharacter` — solde affiché en dollars ($) sur les cartes de perso.** Corrigé dans le même
+  override : `html/app.js` passe le formateur de `Intl.NumberFormat("en-US")` à `"fr-FR"` (séparateur
+  d'espace, montants entiers) et `html/index.html` remplace le préfixe `$` par le suffixe ` FCFA`.
+
+---
+
+## [1.7.1] — 2026-07-11 — Correctif : loadscreen personnalisé qui ne s'affichait pas
+
+### Corrigé
+
+- [`config/server.cfg.template`](config/server.cfg.template) — ajout de `loadscreen_manual_shutdown 'yes'`
+  avant `ensure ubuntu-loadscreen`. Sans cette directive, FiveM fermait l'écran de chargement dès que la
+  session était prête (le loadscreen custom n'apparaissait qu'une fraction de seconde, d'où « ne s'affiche
+  pas »). Il reste désormais affiché pendant tout le chargement et n'est fermé que par `qb-multicharacter`
+  (`ShutdownLoadingScreenNui()`, déjà appelé à la sélection de personnage). Rappel : le loadscreen est mis
+  en cache côté client → **redémarrer complètement FiveM** (pas un simple reconnect) pour le voir changer.
+
+---
+
+## [1.7.0] — 2026-07-11 — Métiers, location de véhicules & boutique premium enrichie
+
+Contenu RP joueur : quatre **métiers** officiels (gameplay), une ressource maison de **location de
+véhicules** (bateau/scooter/vélo) et l'enrichissement de la **boutique premium** (véhicules custom
+en Kubi + vêtements spéciaux).
+
+### Ajouté
+
+- **Métiers (boulots)** — 4 ressources officielles épinglées dans le tableau `RESOURCES` et
+  `ensure` dans le template (les métiers étaient déjà **déclarés** dans
+  [`overrides/qb-core/shared/jobs.lua`](overrides/qb-core/shared/jobs.lua) ; ces ressources
+  apportent le gameplay + les blips) :
+  - **`qb-policejob`** (pin `4abcce96`) — Police Nationale : MDT, interpellations, fouille,
+    preuves, poste de police (blip).
+  - **`qb-ambulancejob`** (pin `9d01cc93`) — SAMU : système de mort/réanimation, hôpital (blip),
+    soins.
+  - **`qb-mechanicjob`** (pin `1d014e1b`) — Mécanicien : réparation/customisation véhicule, garage.
+  - **`qb-truckerjob`** (pin `2d27b30b`) — Camionneur : livraisons rémunérées (FCFA).
+
+  Aucune dépendance nouvelle (qb-core / PolyZone / oxmysql déjà présents), aucun SQL propre.
+- **`ubuntu-location`** ([`resources/[custom]/ubuntu-location`](resources/)) — location de véhicules
+  **100 % serveur-authoritative**, tarifs **FCFA**, **caution remboursée à la restitution**. Points
+  thématisés Douala : **Port de Douala** (pirogue motorisée, jet-ski, vedette), **Akwa** (scooters),
+  **Bonanjo** (vélos/VTT). PNJ + blip + marqueur de proximité (`E`) ; menu **qb-menu** ; le serveur
+  débite frais + caution puis pilote l'apparition du véhicule (clés via `qb-vehiclekeys`) et
+  rembourse la caution au retour. Locales fr/en. `ensure` après `ubuntu-mobilemoney`.
+- **Boutique premium enrichie** ([`resources/[custom]/ubuntu-premium/config.lua`](resources/)) —
+  nouveaux articles Kubi (le catalogue reste la **source de vérité serveur**, insertion véhicule à
+  **mods neutres** = non pay-to-win) : **véhicules custom** (SUV, sportive, moto de collection ;
+  swap possible vers un modèle add-on streamé) et **vêtements spéciaux** (Maillot Lions Indomptables,
+  Boubou traditionnel, Tenue Drapeau). La boutique reste **visitable** par PNJ + blip + `/boutique`.
+
+### Modifié
+
+- [`scripts/install-resources.sh`](scripts/install-resources.sh) — 4 entrées `[jobs]` épinglées
+  ajoutées au tableau `RESOURCES`.
+- [`config/server.cfg.template`](config/server.cfg.template) — `ensure` des 4 métiers (après
+  `qb-garbagejob`) et de `ubuntu-location` (après `ubuntu-mobilemoney`).
+- [`wiki/`](wiki/) — `metiers` (nouveaux boulots) et `commandes`/`economie` (location de véhicules).
+
+---
+
+## [1.6.0] — 2026-07-11 — Interface joueur : menu F1, menu pause & carte des points
+
+Nouvelle ressource maison **`ubuntu-interface`** regroupant les commandes d'interface joueur
+demandées : un **menu principal sur F1**, l'**habillage du menu pause** aux couleurs du serveur, et
+la **carte des points d'intérêt** (blips).
+
+### Ajouté
+
+- **`ubuntu-interface`** ([`resources/[custom]/ubuntu-interface`](resources/)) — dépend de `qb-core`
+  + `qb-menu`, `ensure` après `ubuntu-admin` dans le template. **Data-driven** via `config.lua` :
+  - **Menu principal (F1)** — commande `menuprincipal` mappée par défaut sur **F1**
+    (`RegisterKeyMapping`, rebindable), construite avec **qb-menu** : raccourcis Boutique premium,
+    Mobile Money, Téléphone, sous-menu **« Se repérer »** (pose un GPS vers un lieu), Aide & commandes,
+    et **Panel Admin** (visible seulement si staff — callback serveur `isStaff`, permission ace).
+  - **Menu pause (Échap)** — `AddTextEntry('FE_THDR_GTAO', …)` remplace le libellé de l'onglet du
+    menu pause par **« UBUNTU RP »**.
+  - **Carte** — `Config.Blips` : liste curatée des points d'intérêt (Police, SAMU, Mairie, HYSACAM,
+    banques, CFAO Motors, garage, bendskin, supermarchés DOVV/Mahima/Santa Lucia, Marché Mokolo,
+    stations Tradex). Créés au chargement, retirés au `onResourceStop`. Ajouter un point = 1 entrée.
+  - Locales **fr/en** ; textes RP en français.
+
+### Modifié
+
+- [`config/server.cfg.template`](config/server.cfg.template) — `ensure ubuntu-interface` après
+  `ubuntu-admin`.
+
+---
+
 ## [1.5.0] — 2026-07-11 — Téléphone, carte (minimap) & touches joueur
 
 Ajout des ressources joueur manquantes : un **téléphone** et un **HUD/minimap** QBCore, ce qui

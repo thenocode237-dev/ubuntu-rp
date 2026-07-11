@@ -13,11 +13,9 @@ sv_hostname "${SERVER_NAME}"
 sets sv_projectName "${SERVER_NAME}"
 sets sv_projectDesc "${SERVER_DESCRIPTION}"
 sets tags "${SV_TAGS}"
-# Icône serveur (navigateur FiveM) : déposez un PNG 96x96 dans config/server-icon.png
-# puis décommentez la ligne ci-dessous (chemin relatif au cwd = /opt/fivem).
-# Si l'icône n'apparaît pas sous txAdmin, utilisez le chemin absolu
-# "/opt/fivem/config/server-icon.png".
-# load_server_icon "config/server-icon.png"
+# Icône serveur (navigateur FiveM / txAdmin) : PNG 96x96 dans config/server-icon.png
+# (logo Ubuntu RP). Chemin absolu = fiable sous txAdmin (cwd = dossier des artifacts).
+load_server_icon "/opt/fivem/config/server-icon.png"
 
 # --- Capacité & synchronisation ----------------------------------------------
 sv_maxclients ${MAX_CLIENTS}
@@ -50,6 +48,10 @@ set discord_webhook "${DISCORD_WEBHOOK}"
 # montées sur /opt/fivem/resources ; nos ressources custom viennent du dépôt via
 # resources/[custom]). L'ordre compte : oxmysql puis qb-core avant tout le reste.
 # Écran de chargement thématisé : sans dépendance, chargé en premier pour s'afficher au plus tôt.
+# `manual_shutdown` = le loadscreen reste affiché pendant TOUT le chargement et n'est fermé
+# que lorsque qb-multicharacter appelle ShutdownLoadingScreenNui() (sélection de perso prête).
+# Sans ça, FiveM ferme le loadscreen dès la session prête → il n'apparaît qu'une fraction de seconde.
+loadscreen_manual_shutdown 'yes'
 ensure ubuntu-loadscreen
 ensure oxmysql
 ensure qb-core
@@ -57,6 +59,9 @@ ensure qb-core
 ensure qb-hud
 ensure PolyZone
 ensure interact-sound
+# Menu d'emotes/animations (standalone, support QBCore) : /e, danses, gestes, mains en l'air.
+# Touche « Emote Menu » rebindable dans Paramètres > Touches. Gratuit, 0 SQL.
+ensure rpemotes-reborn
 ensure qb-menu
 ensure qb-input
 ensure qb-target
@@ -64,9 +69,21 @@ ensure qb-weathersync
 ensure qb-smallresources
 ensure qb-multicharacter
 ensure qb-spawn
+# Anti-chute au spawn : gele le joueur tant que la collision de la map n'est pas
+# chargee (sinon il traverse le sol -> egouts -> degats de chute -> hopital).
+ensure ubuntu-antichute
 ensure qb-clothing
 ensure qb-interior
 ensure qb-apartments
+# --- Stack Housing (ps-housing) — DÉSACTIVÉE par défaut ------------------------
+# Installée/prête par `make resources` (pins + SQL importé) mais NON chargée : archivée
+# (fév. 2026), streame des shells MLO et introduit ox_lib. À VALIDER EN JEU (achat de
+# maison, entrée, coffre) avant activation. Pour l'activer : décommenter ce bloc (l'ordre
+# ox_lib → fivem-freecam → ps-realtor → ps-housing est correct ici). qb-target est déjà chargé.
+# ensure ox_lib
+# ensure fivem-freecam
+# ensure ps-realtor
+# ensure ps-housing
 ensure qb-weapons
 ensure qb-inventory
 ensure qb-banking
@@ -80,10 +97,24 @@ ensure qb-vehiclekeys
 ensure LegacyFuel
 ensure qb-taxijob
 ensure qb-garbagejob
+# Métiers (boulots) : Police Nationale, SAMU, mécano, camionneur. Métiers déjà
+# déclarés dans overrides/qb-core/shared/jobs.lua ; ces ressources = le gameplay.
+ensure qb-policejob
+ensure qb-ambulancejob
+ensure qb-mechanicjob
+ensure qb-truckerjob
 ensure ubuntu-mobilemoney
+# Braquages (supérettes, distributeurs, banques) — alerte Police, butin FCFA. Après qb-policejob.
+ensure ubuntu-braquages
+# Économie illégale : vente de drogue de rue aux PNJ (prix dynamiques, chaleur → alerte Police).
+ensure ubuntu-drogue
+# Location de véhicules (bateau/pirogue, scooter, vélo) — tarifs FCFA.
+ensure ubuntu-location
 # ubuntu-premium (boutique Kubi) doit charger avant ubuntu-admin (export AddKubi).
 ensure ubuntu-premium
 ensure ubuntu-admin
+# Interface joueur : menu principal (F1), habillage du menu pause, carte des points d'intérêt.
+ensure ubuntu-interface
 
 # --- Permissions admin QBCore --------------------------------------------------
 # qb-core enregistre ses commandes/permissions au démarrage (indispensable).

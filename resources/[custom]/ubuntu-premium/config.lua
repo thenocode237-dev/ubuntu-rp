@@ -96,7 +96,7 @@ Config.Catalog = {
         },
     },
 
-    -- === Cosmétiques (tenues exclusives) ===
+    -- === Cosmétiques (tenues / vêtements spéciaux exclusifs donateurs) ===
     {
         id = 'cosmetic_savane', category = 'cosmetic', type = 'cosmetic', oneTime = true,
         label = 'Tenue Savane (exclusive)', cost = 1200,
@@ -107,13 +107,68 @@ Config.Catalog = {
             ['shoes']  = { item = 20, texture = 0 },
         }) } },
     },
+    {
+        id = 'cosmetic_lions', category = 'cosmetic', type = 'cosmetic', oneTime = true,
+        label = 'Maillot Lions Indomptables', cost = 1500,
+        description = 'Tenue de supporter aux couleurs des Lions Indomptables (vert/rouge/jaune).',
+        payload = { outfit = { name = 'Lions Indomptables', skin = outfit({
+            ['t-shirt'] = { item = 15, texture = 0 },
+            ['torso2']  = { item = 4, texture = 1 }, -- maillot vert
+            ['arms']    = { item = 41, texture = 0 },
+            ['pants']   = { item = 4, texture = 0 },
+            ['shoes']   = { item = 25, texture = 0 },
+        }) } },
+    },
+    {
+        id = 'cosmetic_boubou', category = 'cosmetic', type = 'cosmetic', oneTime = true,
+        label = 'Boubou traditionnel', cost = 1800,
+        description = 'Grand boubou / agbada de cérémonie, coupe élégante Afrique centrale.',
+        payload = { outfit = { name = 'Boubou', skin = outfit({
+            ['torso2'] = { item = 6, texture = 3 },
+            ['pants']  = { item = 6, texture = 3 },
+            ['shoes']  = { item = 20, texture = 0 },
+        }) } },
+    },
+    {
+        id = 'cosmetic_drapeau', category = 'cosmetic', type = 'cosmetic', oneTime = true,
+        label = 'Tenue Drapeau (édition limitée)', cost = 2200,
+        description = 'Tenue événementielle aux couleurs du drapeau national — édition donateurs.',
+        payload = { outfit = { name = 'Drapeau', skin = outfit({
+            ['t-shirt'] = { item = 15, texture = 0 },
+            ['torso2']  = { item = 245, texture = 5 },
+            ['arms']    = { item = 30, texture = 0 },
+            ['pants']   = { item = 24, texture = 1 },
+            ['shoes']   = { item = 21, texture = 0 },
+        }) } },
+    },
 
-    -- === Véhicules cosmétiques (déco, sans avantage de performance) ===
+    -- === Véhicules custom (déco/collection, mods NEUTRES, aucun avantage de
+    -- performance — non pay-to-win). Pour un vrai véhicule add-on : remplacer
+    -- `model` par le nom du modèle streamé (les fichiers du car pack sont fournis
+    -- et streamés par le serveur ; l'insert reste identique). ===
     {
         id = 'vehicle_classic', category = 'vehicle', type = 'vehicle', oneTime = true,
         label = 'Véhicule cosmétique — Classic', cost = 5000,
         description = 'Ancienne cosmétique de collection (aucun bonus de performance).',
         payload = { vehicle = { model = 'btype', garage = 'motelgarage' } },
+    },
+    {
+        id = 'vehicle_suv_custom', category = 'vehicle', type = 'vehicle', oneTime = true,
+        label = 'SUV custom — Donateur', cost = 8000,
+        description = 'SUV de collection aux finitions custom (cosmétique, mods neutres).',
+        payload = { vehicle = { model = 'baller3', garage = 'motelgarage' } },
+    },
+    {
+        id = 'vehicle_sport_custom', category = 'vehicle', type = 'vehicle', oneTime = true,
+        label = 'Sportive custom — Donateur', cost = 12000,
+        description = 'Coupé sport de collection (look custom, aucune performance ajoutée).',
+        payload = { vehicle = { model = 'comet2', garage = 'motelgarage' } },
+    },
+    {
+        id = 'vehicle_moto_custom', category = 'vehicle', type = 'vehicle', oneTime = true,
+        label = 'Moto custom — Donateur', cost = 6000,
+        description = 'Roadster deux-roues de collection aux couleurs custom (cosmétique).',
+        payload = { vehicle = { model = 'bati', garage = 'motelgarage' } },
     },
 
     -- === Grade donateur VIP (statut, pas de pouvoir gameplay) ===

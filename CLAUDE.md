@@ -79,7 +79,9 @@ les prix véhicules en FCFA (×300), applique les **overrides**, puis importe le
 - ✅ [`overrides/`](overrides/) — fichiers de config **complets** (pas des patches) **copiés par-dessus**
   les clones par le script : `qb-core/config.lua` (MoneyTypes + `momo`, argent de départ FCFA),
   `qb-core/shared/jobs.lua` (métiers FR/Afrique, salaires FCFA), `qb-shops/config.lua` (supérette/
-  maquis/marché/boulangerie, prix FCFA), `qb-taxijob/config.lua` (moto-taxi scooter).
+  maquis/marché/boulangerie, prix FCFA), `qb-taxijob/config.lua` (moto-taxi scooter),
+  `qb-multicharacter/` (`html/index.html` + `html/vendor/` + `fxmanifest.lua` : libs UI rapatriées, cf.
+  point d'attention ci-dessous).
 - ❌ `data/resources/` — **gitignoré**, rempli par le script (clones officiels).
 
 **Points d'attention :**
@@ -94,6 +96,22 @@ les prix véhicules en FCFA (×300), applique les **overrides**, puis importe le
   après `qb-core`, `qb-phone` après `qb-banking`. Les tables `phone_*`/`player_contacts` sont fournies
   par le `qbcore.sql` importé (pas de SQL propre). Sans `qb-hud`, la minimap (et donc les blips des
   services) ne s'affichait qu'en véhicule.
+- **NUI dépendant de CDN → écran noir (piège majeur)** : l'UI de `qb-multicharacter` (pin `772d5eb`)
+  est une app **Vuetify** qui charge `vuetify.js`/`vuetify.min.css` + `axios` depuis des **CDN externes**.
+  Si le client ne peut pas les atteindre, `<v-app>` reste vide → **écran noir à la création de perso**
+  (la souris est prise mais rien ne se dessine). Corrigé via un **override** : les libs sont rapatriées
+  dans `overrides/qb-multicharacter/html/vendor/` et `index.html`/`fxmanifest.lua` patchés pour les servir
+  en local (`vue.js` était déjà local ; la police Material Symbols reste en CDN = cosmétique). ⚠️ Si on
+  bump le pin, ré-aligner ces deux fichiers d'override sur la nouvelle version. Réflexe pour toute NUI
+  ajoutée : **vendrer les libs** (pas de `<script src="https://cdn…">`).
+- **Devise FCFA (jamais « $ »)** : l'étape `normalize_currency()` de `install-resources.sh` réécrit le
+  symbole `$` en `FCFA` sur les clones, en deux couches : (a) **globale** sur les `.lua` pour les motifs
+  interpolés sûrs (`$%{x}`/`$%s`/`$%d` → suffixe ` FCFA`) + règles sur les **fichiers de langue** seuls
+  (montants codés en dur, `($)`, libellés `: $`) ; (b) **ciblée par fichier** pour les NUI et cas
+  particuliers (`qb-hud`, `qb-banking`, `qb-garages`, `qb-taxijob` `meter.js`, `LegacyFuel`, et surtout
+  **`qb-phone`** dont la devise passe par l'entité `&#36;`). ⚠️ Ne **jamais** faire un `s/\$/FCFA/`
+  global : `$` est aussi du code (motif Lua `gsub`, `$(` jQuery, `${}` template JS, liste de caractères
+  bannis, table de largeurs NativeUI). Idempotent. Réécrire une NUI ajoutée = penser à sa devise ici.
 - **Import SQL** : schéma agrégé `qbcore.sql` (dépôt `txAdminRecipe`, URL pinnée) + les `*.sql` des
   ressources (non-fatals, `migrate*`/`*upgrade*` exclus). Marqueur `data/.qbcore-sql-imported`
   (le supprimer force un ré-import).
@@ -130,8 +148,12 @@ pattern que `ubuntu-mobilemoney` : **logique 100 % serveur-authoritative**, loca
   dans `player_outfits`), `vehicle` (insert `player_vehicles`, **mods neutres**, aucune performance),
   `rank` (grade VIP → `metadata.premium.rank` + principal ace), `perk` (slots → `metadata.premium.perks`).
 - Possession/état persistés dans `metadata.premium` (qb-core) ; audit dans **`ubuntu_premium_purchases`**
-  (schéma `premium.sql`). NUI `/boutique` (ou PNJ + blip). ⚠️ Ajouter un article = 1 entrée dans
-  `Config.Catalog` (rien d'autre).
+  (schéma `premium.sql`). NUI `/boutique` (ou PNJ + blip, **boutique visitable**). ⚠️ Ajouter un
+  article = 1 entrée dans `Config.Catalog` (rien d'autre).
+- **Véhicules custom & vêtements spéciaux** : le catalogue inclut des `vehicle` de collection (SUV,
+  sportive, moto) et des `cosmetic` thématisés (Lions Indomptables, Boubou, Drapeau). Un vrai véhicule
+  **add-on** = remplacer `payload.vehicle.model` par le nom du modèle **streamé** (fichiers du car pack
+  fournis/streamés par le serveur) ; l'insert reste à **mods neutres** (non pay-to-win).
 
 ### `ubuntu-admin` — panel de gestion des joueurs (staff)
 - NUI `/admin` (keybind défaut **F6**), **gated par permissions ace** (`Config.AllowedGroups` =
@@ -145,18 +167,119 @@ pattern que `ubuntu-mobilemoney` : **logique 100 % serveur-authoritative**, loca
 - **Ordre de chargement** : `ubuntu-premium` **avant** `ubuntu-admin` (export `AddKubi`) — respecté
   dans [`config/server.cfg.template`](config/server.cfg.template).
 
+### `ubuntu-antichute` — anti-chute au spawn (client-only)
+- **Corrige** le bug « le perso tombe / reste au sol au spawn, alerte SAMU perte de sang, réveil sur un
+  lit d'hôpital, puis chute libre dans les égouts ». Cause : `qb-spawn`/`qb-multicharacter` placent le
+  joueur (`SetEntityCoords`) puis le **dégèlent avant que la collision de la map soit streamée** → chute
+  à travers le sol → dégâts de chute → `qb-ambulancejob` le passe en blessé/mort → hôpital.
+- **Aucune logique serveur, aucune dépendance SQL.** Sur `QBCore:Client:OnPlayerLoaded`, re-gèle le ped
+  et boucle `RequestCollisionAtCoord` jusqu'à `HasCollisionLoadedAroundEntity` (garde-fou 15 s, ré-affirme
+  le gel à chaque tick pour gagner la course contre le `FreezeEntityPosition(false)` de qb-spawn) avant de
+  relâcher. Couvre nouveau perso / reconnexion / réanimation. **Ne modifie aucun fichier upstream** (survit
+  à un re-pin). `ensure` **juste après `qb-spawn`** dans le template. **Note** : un perso déjà persistant
+  en état « mort » en base se réveillera une dernière fois à l'hôpital après le correctif, puis c'est réglé.
+
 ### `ubuntu-loadscreen` — écran de chargement thématisé
 - Ressource **NUI `loadscreen`** (pas de logique serveur, aucune dépendance) : `ensure` **en tête** du
   bloc ressources du template pour s'afficher au plus tôt. Thème Cameroun (accents drapeau, logo
   « UBUNTU RP », « Douala • Afrique centrale »), barre de progression pilotée par les events loadscreen
   FiveM, astuces RP rotatives (fr), et **musique d'attente** en boucle (bouton mute mémorisé, dégradation
   silencieuse si absente).
-- **Médias** dans `html/assets/` (fournis par l'utilisateur, versionnés) : `background.jpg` (fond, voile
-  sombre CSS) + `music.mp3`. `logo.png` optionnel (logo texte sinon) → décommenter sa ligne `files{}`.
-  Remplacer un média = même nom de fichier + reload. Voir `html/assets/README.md`.
-- **Icône serveur** (distincte du loadscreen) : PNG **96×96** dans `config/server-icon.png` +
-  `load_server_icon` (commenté dans le template ; passer en chemin absolu `/opt/fivem/config/server-icon.png`
-  si l'icône ne s'affiche pas sous txAdmin).
+- **Médias** dans `html/assets/` (versionnés) : `background.jpg` (fond, voile sombre CSS) + `music.mp3`
+  + **`logo.png`** (512×512, logo officiel Ubuntu RP, déclaré dans `files{}`). L'`<img>` du logo masque
+  le `<h1>` texte via son `onload` (et `onerror` rebascule sur le texte si le fichier manque). Remplacer
+  un média = même nom de fichier + reload. Voir `html/assets/README.md`.
+- **`loadscreen_manual_shutdown 'yes'`** (dans le template, juste avant `ensure ubuntu-loadscreen`) est
+  **indispensable** pour que le loadscreen reste visible : sinon FiveM le ferme dès que la session est
+  prête → il ne s'affiche qu'une fraction de seconde. Avec `manual_shutdown`, il persiste tout le
+  chargement et n'est fermé que par `qb-multicharacter` (`ShutdownLoadingScreenNui()`, déjà appelé à la
+  sélection de perso). ⚠️ Côté client, le loadscreen est **mis en cache** : un simple reconnect ne le
+  rafraîchit pas — **redémarrer complètement FiveM** (ou vider le cache) après un changement.
+- **Icône serveur** (distincte du loadscreen) : PNG **96×96** `config/server-icon.png` (même logo Ubuntu
+  RP), activée par `load_server_icon "/opt/fivem/config/server-icon.png"` (chemin **absolu** = fiable
+  sous txAdmin, `config/` monté via `./config:/opt/fivem/config`). Régénérer icône + logo depuis une
+  source carrée : `PIL` → resize 96×96 et 512×512 (cf. CHANGELOG 1.8.3).
+
+### `ubuntu-interface` — interface joueur (menu F1, menu pause, carte)
+- **Aucune logique serveur sensible** (juste un callback `isStaff`) ; **data-driven** via `config.lua`.
+  Dépend de `qb-core` + `qb-menu`. `ensure` **après `ubuntu-admin`** (le menu appelle `/admin`,
+  `/boutique`, `/momo` à l'exécution, pas au load → l'ordre n'importe que pour la lisibilité).
+- **Menu principal (F1)** : commande `menuprincipal` mappée par défaut sur **F1**
+  (`RegisterKeyMapping`, rebindable dans *Paramètres > Touches*), construite avec **qb-menu** à partir
+  de `Config.MainMenu.items` (chaque entrée = une `command` existante, un sous-menu `type=locations`,
+  ou `type=help`). L'entrée « Panel Admin » (`staffOnly`) n'apparaît que si le callback serveur
+  `ubuntu-interface:server:isStaff` (permission ace `god`/`admin`/`mod`) répond `true` — jamais de
+  confiance client, et `ubuntu-admin` re-valide de toute façon.
+- **Menu pause (Échap)** : `AddTextEntry('FE_THDR_GTAO', Config.PauseMenu.title)` remplace le libellé
+  de l'onglet du menu pause par l'identité du serveur (réappliqué au load + player-loaded).
+- **Carte** : `Config.Blips` = liste **curatée** des points d'intérêt du serveur (institutions,
+  banques, concession/garage/bendskin, commerces, stations, marché) créés au load ; **s'ajoutent** aux
+  blips déjà posés par les autres ressources (magasins, banque, boutique premium, MoMo…). Chaque blip
+  `menu = true` alimente le sous-menu **« Se repérer »** (F1 → pose un `SetNewWaypoint`). Ajouter un
+  point = 1 entrée dans `Config.Blips` (rien d'autre). Blips retirés proprement au `onResourceStop`.
+
+### `ubuntu-location` — location de véhicules (bateau / scooter / vélo)
+- **100 % serveur-authoritative**, monnaie `cash`, tarifs **FCFA**, **caution remboursée à la
+  restitution**. Dépend de `qb-core` + `qb-menu` (clés via `qb-vehiclekeys`). `ensure` après
+  `ubuntu-mobilemoney`. Aucun SQL (locations en mémoire serveur).
+- **Data-driven** via `config.lua > Config.Points` : chaque point = PNJ + blip + marqueur de
+  proximité (`E`) + une liste de `vehicles` (`model`/`label`/`fee`/`deposit`). Points thématisés :
+  **Port de Douala** (`boat`, spawn sur l'eau), **Akwa** (`scooter`), **Bonanjo** (`bike`). Ajouter
+  un point/véhicule = 1 entrée dans `Config.Points`.
+- **Flux** : le client envoie l'intention (`server:rent` pointId+model) → le serveur valide, débite
+  `fee + deposit`, génère une plaque, mémorise la location (`Rentals[plate]`) et pilote l'apparition
+  (`client:spawnRental`) ; la **restitution** (`client:returnVehicle` → `server:return`) supprime le
+  véhicule loué proche et rembourse la caution. Coords des `spawn` (surtout bateau, sur l'eau) à
+  affiner en jeu.
+
+### `ubuntu-braquages` — braquages (supérettes / distributeurs / banques)
+- **100 % serveur-authoritative**, monnaie `cash`, butin **FCFA**. Dépend de `qb-core` + `qb-policejob`.
+  `ensure` **après `qb-policejob`**. Aucun SQL, **aucun nouvel item** (réutilise `electronickit`/
+  `thermite` déjà dans `qb-core/shared/items.lua`).
+- **Data-driven** via `config.lua > Config.Targets` : chaque cible = `{ type, coords, label, duration,
+  cooldown, minPolice, reward{min,max}, needWeapon?, requiredItem? }`. Types : `till` (supérettes
+  DOVV/Mahima/Santa Lucia, à main armée), `atm` (Tradex/Bépanda, kit électronique), `bank`
+  (Atlantique/Afriland, thermite, `minPolice` élevé). Ajouter une cible = 1 entrée.
+- **Flux** : client envoie l'intention (`server:start` targetId) → **le serveur valide TOUT** (distance,
+  cooldown par cible, seuil `minPolice` = policiers **en service**, consommation de l'item), tire le
+  butin, **alerte la police** (notif + blip clignotant temporaire chez chaque policier en service via
+  `client:alert`) et lance la barre de progression (`client:begin`). `server:finish` re-valide la durée
+  (anti-« finish » instantané) avant de créditer. Cooldowns/braquages actifs **en mémoire serveur**.
+
+### `ubuntu-drogue` — économie illégale (vente de drogue de rue)
+- **100 % serveur-authoritative**, monnaie `cash`. Dépend de `qb-core` + `qb-menu` + `qb-inventory` +
+  `qb-policejob`. `ensure` **après `qb-policejob`**, avant `ubuntu-location`. Aucun SQL, **aucun nouvel
+  item** : `Config.Products` mappe des **baggies qb-core existants** (`joint`/`xtcbaggy`/`crack_baggy`/
+  `coke_baggy` — éditer la clé si un nom diffère sur le build).
+- **Vente aux PNJ** uniquement dans des **zones chaudes** (`Config.Zones` : Ndokoti, Bépanda, Bonabéri,
+  abords Marché Mokolo ; `priceMult`/`heatMult`). Le client détecte le PNJ le plus proche + envoie
+  l'intention (`server:sell` zoneId) ; **le serveur** vérifie la possession, calcule le **prix dynamique**,
+  retire l'item, crédite le cash et incrémente la **chaleur** (`heat` par citizenid, décroît chaque
+  minute). Au **seuil** → **alerte Police** (`client:alert`) + blocage « lay low ». **Grossiste**
+  (`Config.Supplier` : PNJ + blip discret + menu **qb-menu**) pour s'approvisionner moins cher (la marge
+  = le gameplay). Throttle anti-spam serveur (`SellCooldown`). État (heat/cooldown) **en mémoire serveur**.
+
+> **Menu d'emotes** : **`rpemotes-reborn`** (standalone, support QBCore) est épinglé dans le tableau
+> `RESOURCES` et `ensure` après `interact-sound`. Menu d'animations le plus populaire (`/e`, danses,
+> gestes, mains en l'air, walkstyles) — **0 SQL**, touche « Emote Menu » rebindable. Externe → clone
+> épinglé (pas une ressource maison).
+
+> **Stack Housing (`ps-housing`) — INSTALLÉE MAIS DÉSACTIVÉE.** Pins présents dans `RESOURCES`
+> (`fivem-freecam` fork **Deltanic**, `ps-realtor`, `ps-housing` tag `2.0.7`) + `ox_lib` v3.38.0
+> (release buildée, fonction `install_ox_lib` calquée sur `install_oxmysql`) + import SQL dédié
+> `import_housing_sql` (`properties.sql` niché, variante **QBCore**, marqueur `data/.ps-housing-sql-imported`).
+> Le bloc `ensure ox_lib / fivem-freecam / ps-realtor / ps-housing` est **commenté** après
+> `qb-apartments` dans le template : `ps-housing` est **archivé** (fév. 2026), streame des shells MLO
+> et introduit `ox_lib` (le serveur est sinon volontairement sans ox_lib). **À valider en jeu** (achat,
+> entrée, coffre) avant activation → décommenter les 4 lignes. `qb-target` (déjà chargé) suffit comme
+> système target.
+
+> **Métiers (boulots)** : les ressources de gameplay **`qb-policejob`** (Police Nationale),
+> **`qb-ambulancejob`** (SAMU — gère aussi mort/réanimation), **`qb-mechanicjob`** et
+> **`qb-truckerjob`** sont épinglées dans le tableau `RESOURCES` et `ensure` après `qb-garbagejob`.
+> Elles s'appuient sur les métiers **déjà déclarés** dans
+> [`overrides/qb-core/shared/jobs.lua`](overrides/qb-core/shared/jobs.lua) (clés `police`, `ambulance`,
+> `mechanic`, `trucker`). Dépendances (qb-core/PolyZone/oxmysql) déjà présentes ; pas de SQL propre.
 
 > **SQL des ressources `[custom]`** : contrairement aux clones (`data/resources`), leurs `.sql` sont
 > importés par une étape dédiée de [`scripts/install-resources.sh`](scripts/install-resources.sh)
@@ -166,11 +289,14 @@ pattern que `ubuntu-mobilemoney` : **logique 100 % serveur-authoritative**, loca
 
 ```bash
 docker compose run --rm -e TXADMIN_ENABLE=false fivem
-# attendu : ~30 lignes "Started resource ..." (dont ubuntu-loadscreen, ubuntu-premium & ubuntu-admin), 0 "Couldn't start", oxmysql "connection established"
+# attendu : ~33 lignes "Started resource ..." (dont rpemotes-reborn, ubuntu-braquages, ubuntu-drogue,
+# ubuntu-loadscreen, ubuntu-premium, ubuntu-admin & ubuntu-interface), 0 "Couldn't start",
+# oxmysql "connection established". NB : la stack Housing (ps-housing) est désactivée → n'apparaît pas.
 docker compose exec mariadb mariadb -ufivem -p<pass> fivem -e "SHOW TABLES;"   # players, player_vehicles, bans, ubuntu_premium_purchases...
 ```
 
-Le test en jeu (création de perso, `/momo`, `/boutique`, `/admin`, achats, job moto-taxi) nécessite un vrai client FiveM.
+Le test en jeu (création de perso, `/momo`, `/boutique`, `/admin`, `/e` emotes, braquage, deal, achats,
+job moto-taxi) nécessite un vrai client FiveM.
 
 ## Wiki joueur ([`wiki/`](wiki/))
 
